@@ -1,4 +1,5 @@
 const nextConfig = {
+  transpilePackages: ['three'],
   async rewrites() {
     const apiUrl = process.env.API_URL ?? 'http://localhost:3815';
     return [
