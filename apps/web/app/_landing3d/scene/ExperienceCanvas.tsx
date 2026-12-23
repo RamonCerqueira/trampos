@@ -1,7 +1,7 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ActiveSceneId, DeviceTier, ScrollExperienceState } from '../types';
 
@@ -12,18 +12,204 @@ interface ExperienceCanvasProps {
   hasCompletionImage: boolean;
 }
 
-function AmbientEmeraldParticles({
-  tier,
+const STAGE_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const STAGE_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uTexCity;
+  uniform sampler2D uTexShield;
+  uniform sampler2D uTexComplete;
+  uniform float uMixShield;
+  uniform float uMixComplete;
+  uniform float uTime;
+  uniform vec2 uPointer;
+
+  varying vec2 vUv;
+
+  void main() {
+    // Micro-parallax ultra-suave sem qualquer distorção de geometria
+    vec2 uv = clamp(vUv + uPointer * 0.008, 0.001, 0.999);
+
+    vec3 cCity = texture2D(uTexCity, uv).rgb;
+    vec3 cShield = texture2D(uTexShield, uv).rgb;
+    vec3 cComplete = texture2D(uTexComplete, uv).rgb;
+
+    vec3 color = mix(cCity, cShield, uMixShield);
+    color = mix(color, cComplete, uMixComplete);
+
+    // Respiração luminosa sutil apenas nos pontos esmeralda originais da arte (rotas, pin, escudo)
+    float emeraldMask = smoothstep(0.10, 0.36, color.g - max(color.r, color.b));
+    float pulse = sin(uTime * 1.8 - (vUv.x * 3.5 + vUv.y * 2.0)) * 0.5 + 0.5;
+    color += vec3(0.06, 0.55, 0.36) * emeraldMask * pulse * 0.28;
+
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+const BOKEH_VERTEX_SHADER = /* glsl */ `
+  attribute float aScale;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPixelRatio;
+
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+    pos.y += sin(uTime * 0.45 + aPhase) * 0.22;
+    pos.x += cos(uTime * 0.3 + aPhase) * 0.12;
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    gl_PointSize = aScale * uPixelRatio * (18.0 / -mvPosition.z);
+    vAlpha = 0.25 + 0.45 * (0.5 + 0.5 * sin(uTime * 1.1 + aPhase));
+  }
+`;
+
+const BOKEH_FRAGMENT_SHADER = /* glsl */ `
+  varying float vAlpha;
+
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    // Glow circular macio (nunca quadrado ou chapado)
+    float soft = pow(1.0 - d * 2.0, 2.4);
+    gl_FragColor = vec4(0.33, 0.96, 0.69, soft * vAlpha);
+  }
+`;
+
+function CrispStudioStage({
   scrollRef,
 }: {
-  tier: DeviceTier;
   scrollRef: React.MutableRefObject<ScrollExperienceState>;
 }) {
-  const pointsRef = useRef<THREE.Points>(null);
-  const count = tier === 'mobile' ? 45 : tier === 'tablet' ? 75 : 120;
+  const { viewport } = useThree();
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
 
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
+  const textures = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    const city = loader.load('/assets/3d/city_hero.jpg');
+    const shield = loader.load('/assets/3d/escrow_shield.jpg');
+    const complete = loader.load('/assets/3d/mission_complete.jpg');
+    [city, shield, complete].forEach((tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 4;
+    });
+    return { city, shield, complete };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      textures.city.dispose();
+      textures.shield.dispose();
+      textures.complete.dispose();
+    };
+  }, [textures]);
+
+  const uniforms = useMemo(
+    () => ({
+      uTexCity: { value: textures.city },
+      uTexShield: { value: textures.shield },
+      uTexComplete: { value: textures.complete },
+      uMixShield: { value: 0 },
+      uMixComplete: { value: 0 },
+      uTime: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+    }),
+    [textures]
+  );
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const { storyProgress, progress, pointerX, pointerY } = scrollRef.current;
+
+    if (matRef.current) {
+      matRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+      const uPtr = matRef.current.uniforms.uPointer.value as THREE.Vector2;
+      uPtr.x = THREE.MathUtils.damp(uPtr.x, pointerX, 3.5, dt);
+      uPtr.y = THREE.MathUtils.damp(uPtr.y, pointerY, 3.5, dt);
+
+      const targetShield =
+        progress > 0.82 ? 0 : storyProgress >= 0.45 && storyProgress < 0.74 ? 1 : 0;
+      const targetComplete =
+        progress > 0.82 ? 0 : storyProgress >= 0.74 ? 1 : 0;
+
+      matRef.current.uniforms.uMixShield.value = THREE.MathUtils.damp(
+        matRef.current.uniforms.uMixShield.value as number,
+        targetShield,
+        4.0,
+        dt
+      );
+      matRef.current.uniforms.uMixComplete.value = THREE.MathUtils.damp(
+        matRef.current.uniforms.uMixComplete.value as number,
+        targetComplete,
+        4.0,
+        dt
+      );
+    }
+
+    // Movimento cinematográfico suave de câmera (zoom suave na Cena 02 + leve órbita no mouse)
+    const isOpportunity = storyProgress >= 0.2 && storyProgress < 0.45 && progress < 0.82;
+    const targetZ = isOpportunity ? 5.15 : 6.1;
+    const targetX = (isOpportunity ? 0.55 : 0) + pointerX * 0.22;
+    const targetY = (isOpportunity ? -0.18 : 0) + pointerY * 0.14;
+
+    state.camera.position.x = THREE.MathUtils.damp(state.camera.position.x, targetX, 3.0, dt);
+    state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, targetY, 3.0, dt);
+    state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, targetZ, 3.0, dt);
+    state.camera.lookAt(0, 0, 0);
+
+    if (meshRef.current) {
+      meshRef.current.rotation.y = THREE.MathUtils.damp(
+        meshRef.current.rotation.y,
+        pointerX * 0.035,
+        3.0,
+        dt
+      );
+      meshRef.current.rotation.x = THREE.MathUtils.damp(
+        meshRef.current.rotation.x,
+        -pointerY * 0.022,
+        3.0,
+        dt
+      );
+    }
+  });
+
+  const aspect = 16 / 9;
+  const planeW = Math.max(viewport.width * 1.12, viewport.height * aspect * 1.12);
+  const planeH = planeW / aspect;
+
+  return (
+    <mesh ref={meshRef} position={[0, 0, -0.4]}>
+      <planeGeometry args={[planeW, planeH, 1, 1]} />
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={STAGE_VERTEX_SHADER}
+        fragmentShader={STAGE_FRAGMENT_SHADER}
+        uniforms={uniforms}
+      />
+    </mesh>
+  );
+}
+
+function DelicateBokehLayer({ tier }: { tier: DeviceTier }) {
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const count = tier === 'mobile' ? 22 : 55;
+
+  const { positions, scales, phases } = useMemo(() => {
+    const pos = new Float32Array(count * 3);
+    const sc = new Float32Array(count);
+    const ph = new Float32Array(count);
+
     for (let i = 0; i < count; i++) {
       const s1 = Math.sin(i * 12.9898) * 43758.5453;
       const s2 = Math.sin(i * 78.233) * 43758.5453;
@@ -31,47 +217,48 @@ function AmbientEmeraldParticles({
       const r1 = s1 - Math.floor(s1);
       const r2 = s2 - Math.floor(s2);
       const r3 = s3 - Math.floor(s3);
-      arr[i * 3] = (r1 - 0.5) * 16;
-      arr[i * 3 + 1] = (r2 - 0.5) * 10;
-      arr[i * 3 + 2] = (r3 - 0.5) * 6;
+
+      // Concentra as partículas suaves no lado direito/centro (nunca poluindo o texto à esquerda)
+      pos[i * 3] = r1 * 7.5 - 1.2;
+      pos[i * 3 + 1] = (r2 - 0.5) * 6.5;
+      pos[i * 3 + 2] = r3 * 1.8 + 0.3;
+
+      sc[i] = 1.4 + r3 * 2.4;
+      ph[i] = r2 * Math.PI * 2;
     }
-    return arr;
+
+    return { positions: pos, scales: sc, phases: ph };
   }, [count]);
 
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
-    const { pointerX, pointerY, progress } = scrollRef.current;
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 1.5) : 1 },
+    }),
+    []
+  );
 
-    if (pointsRef.current) {
-      pointsRef.current.rotation.y = THREE.MathUtils.damp(
-        pointsRef.current.rotation.y,
-        pointerX * 0.12 + t * 0.025,
-        2.5,
-        dt
-      );
-      pointsRef.current.rotation.x = THREE.MathUtils.damp(
-        pointsRef.current.rotation.x,
-        pointerY * 0.08,
-        2.5,
-        dt
-      );
-      pointsRef.current.position.y = Math.sin(t * 0.35) * 0.25 + progress * 1.4;
+  useFrame((state) => {
+    if (matRef.current) {
+      matRef.current.uniforms.uTime.value = state.clock.elapsedTime;
     }
   });
 
   return (
-    <points ref={pointsRef}>
+    <points>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-aScale" args={[scales, 1]} />
+        <bufferAttribute attach="attributes-aPhase" args={[phases, 1]} />
       </bufferGeometry>
-      <pointsMaterial
-        color="#54F5B0"
-        size={tier === 'mobile' ? 0.04 : 0.055}
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={BOKEH_VERTEX_SHADER}
+        fragmentShader={BOKEH_FRAGMENT_SHADER}
+        uniforms={uniforms}
         transparent
-        opacity={0.5}
-        sizeAttenuation
         depthWrite={false}
+        blending={THREE.AdditiveBlending}
       />
     </points>
   );
@@ -80,111 +267,32 @@ function AmbientEmeraldParticles({
 export default function ExperienceCanvas({
   tier,
   scrollRef,
-  activeScene,
-  hasCompletionImage,
 }: ExperienceCanvasProps) {
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const [smoothScene, setSmoothScene] = useState<ActiveSceneId>(activeScene);
-
-  useEffect(() => {
-    setSmoothScene(activeScene);
-  }, [activeScene]);
-
-  // Parallax 3D suave em 60fps seguindo o mouse e o scroll
-  useEffect(() => {
-    let rafId = 0;
-    let curX = 0;
-    let curY = 0;
-
-    const tick = () => {
-      const { pointerX, pointerY, storyProgress, progress } = scrollRef.current;
-      curX += (pointerX - curX) * 0.06;
-      curY += (pointerY - curY) * 0.06;
-
-      if (stageRef.current) {
-        const isOpportunity = storyProgress >= 0.2 && storyProgress < 0.48 && progress < 0.82;
-        const scale = isOpportunity ? 1.14 : 1.03;
-        const tx = isOpportunity ? -4.5 + curX * -1.4 : curX * -1.4;
-        const ty = isOpportunity ? -3.0 + curY * 1.1 : curY * 1.1;
-        const rx = tier === 'desktop' ? curY * 2.2 : 0;
-        const ry = tier === 'desktop' ? curX * -2.6 : 0;
-
-        stageRef.current.style.transform = `perspective(1200px) translate3d(${tx}%, ${ty}%, 0) scale(${scale}) rotateX(${rx}deg) rotateY(${ry}deg)`;
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [scrollRef, tier]);
-
-  const showCity =
-    smoothScene === 'hero' ||
-    smoothScene === 'conexao' ||
-    smoothScene === 'oportunidade' ||
-    smoothScene === 'final';
-  const showShield = smoothScene === 'protecao' || (smoothScene === 'conclusao' && !hasCompletionImage);
-  const showComplete = smoothScene === 'conclusao' && hasCompletionImage;
+  const dpr: [number, number] =
+    tier === 'desktop' ? [1, 1.75] : tier === 'tablet' ? [1, 1.3] : [1, 1];
 
   return (
     <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#091321]" aria-hidden="true">
-      {/* Palco 3D Fotorrealista (Renders Nano Banana com Parallax + Zoom Cinematográfico) */}
-      <div
-        ref={stageRef}
-        className="absolute inset-0 will-change-transform transition-[filter] duration-700"
+      <Canvas
+        dpr={dpr}
+        camera={{ position: [0, 0, 6.1], fov: 42, near: 0.1, far: 40 }}
+        gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
       >
-        {/* Cena Cidade 3D + Executor */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/3d/city_hero.jpg"
-          alt=""
-          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-out ${
-            showCity ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+        <color attach="background" args={['#091321']} />
+        <Suspense fallback={null}>
+          <CrispStudioStage scrollRef={scrollRef} />
+          <DelicateBokehLayer tier={tier} />
+        </Suspense>
+      </Canvas>
 
-        {/* Cena Escudo Escrow 3D */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/3d/escrow_shield.jpg"
-          alt=""
-          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-out ${
-            showShield ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-
-        {/* Cena Conclusão 3D */}
-        {hasCompletionImage && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src="/assets/3d/mission_complete.jpg"
-            alt=""
-            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-out ${
-              showComplete ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-        )}
-      </div>
-
-      {/* Camada WebGL Three.js ultra-leve: partículas esmeralda em profundidade */}
-      {tier !== 'fallback' && (
-        <div className="absolute inset-0">
-          <Canvas
-            dpr={tier === 'desktop' ? [1, 1.5] : [1, 1]}
-            camera={{ position: [0, 0, 7], fov: 45 }}
-            gl={{ antialias: false, powerPreference: 'high-performance', alpha: true }}
-          >
-            <Suspense fallback={null}>
-              <AmbientEmeraldParticles tier={tier} scrollRef={scrollRef} />
-            </Suspense>
-          </Canvas>
-        </div>
-      )}
-
-      {/* Gradiente sutil à esquerda para legibilidade perfeita mantendo a arte 3D aberta à direita */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#091321]/90 via-[#091321]/35 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#091321]/50 via-transparent to-[#091321]/85" />
+      {/* Gradiente apenas no terço esquerdo para contraste do texto, mantendo a cidade 100% nítida */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(9,19,33,0.92) 0%, rgba(9,19,33,0.58) 34%, rgba(9,19,33,0.0) 62%)',
+        }}
+      />
     </div>
   );
 }
