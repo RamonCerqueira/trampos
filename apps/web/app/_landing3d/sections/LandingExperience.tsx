@@ -88,6 +88,10 @@ export function LandingExperience() {
       end: 'bottom bottom',
       onUpdate: (self) => {
         scrollRef.current.progress = self.progress;
+        if (self.progress > 0.82 && scrollRef.current.activeScene !== 'final') {
+          scrollRef.current.activeScene = 'final';
+          setActiveScene('final');
+        }
       },
     });
 
@@ -126,8 +130,22 @@ export function LandingExperience() {
 
   return (
     <div className="relative min-h-screen bg-[#091321] text-[#F5F8FC] overflow-x-hidden selection:bg-[#16C784] selection:text-[#091321]">
-      {/* Fundo 3D persistente ou fallback leve */}
-      {showWebGL ? <ExperienceCanvas tier={tier} scrollRef={scrollRef} /> : <MobileBackdrop />}
+      {/* Fundo 3D fotorrealista (Nano Banana) + partículas WebGL sutis */}
+      {showWebGL ? (
+        <ExperienceCanvas
+          tier={tier}
+          scrollRef={scrollRef}
+          activeScene={activeScene}
+          hasCompletionImage
+        />
+      ) : (
+        <ExperienceCanvas
+          tier="fallback"
+          scrollRef={scrollRef}
+          activeScene={activeScene}
+          hasCompletionImage
+        />
+      )}
 
       {/* Halo contextual sutil seguindo o ponteiro sem substituir o cursor nativo */}
       {tier === 'desktop' && (
@@ -186,16 +204,18 @@ export function LandingExperience() {
         </div>
       </header>
 
-      {/* Conteúdo sobreposto ao Canvas 3D */}
+      {/* Conteúdo limpo sobreposto ao palco 3D */}
       <main className="relative z-10">
         <HeroSection />
         <StorytellingSection sectionRef={storySectionRef} activeScene={activeScene} />
-        <HowItWorksSection />
-        <SecuritySection />
-        <AudienceSection />
-        <CategoriesSection />
-        <EliteSection />
-        <FaqSection />
+        <div className="bg-gradient-to-b from-transparent via-[#091321]/95 to-[#091321]/95">
+          <HowItWorksSection />
+          <SecuritySection />
+          <AudienceSection />
+          <CategoriesSection />
+          <EliteSection />
+          <FaqSection />
+        </div>
         <FinalCtaSection />
       </main>
     </div>
