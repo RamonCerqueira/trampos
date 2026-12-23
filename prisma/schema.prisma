@@ -1,0 +1,328 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id                  String               @id @default(uuid())
+  nome                String
+  email               String               @unique
+  senha               String
+  cpf                 String               @unique
+  telefone            String?
+  cep                 String?
+  latitude            Float?
+  longitude           Float?
+  tipo                TipoUsuario          @default(CLIENTE)
+  reputacao           Float                @default(0)
+  nivel               Int                  @default(1)
+  verificado          Boolean              @default(false)
+  verificacaoStatus   VerificacaoStatus    @default(IDLE)
+  documentoUrl        String?
+  selfieUrl           String?
+  verificacaoMotivo   String?
+  ativo               Boolean              @default(true)
+  criadoEm            DateTime             @default(now())
+  atualizadoEm        DateTime             @updatedAt
+  verificacoes        VerificacaoHistorico[]
+  avaliacoesRecebidas Avaliacao[]          @relation("Avaliado")
+  avaliacoesFeitas    Avaliacao[]          @relation("Avaliador")
+  carteira            CarteiraUsuario?
+  chatsIniciados      Chat[]               @relation("ClienteChat")
+  chatsRecebidos      Chat[]               @relation("ExecutorChat")
+  documentos          DocumentoMotorista[]
+  mensagens           Mensagem[]
+  missoesCriadas      Missao[]             @relation("ClienteMissao")
+  missoesAceitas      Missao[]             @relation("ExecutorMissao")
+  notificacoes        Notificacao[]
+  perfil              PerfilUsuario?
+  denunciasRecebidas  RelatorioDenuncia[]  @relation("Denunciado")
+  denunciasFeitas     RelatorioDenuncia[]  @relation("Denunciante")
+  veiculos            Veiculo[]
+
+  @@map("usuarios")
+}
+
+model VerificacaoHistorico {
+  id             String            @id @default(uuid())
+  usuarioId      String
+  statusAnterior VerificacaoStatus?
+  statusNovo     VerificacaoStatus
+  motivo         String?
+  adminId        String?
+  criadoEm       DateTime          @default(now())
+  usuario        Usuario           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("verificacoes_historico")
+}
+
+model PerfilUsuario {
+  id        String  @id @default(uuid())
+  usuarioId String  @unique
+  bio       String?
+  fotoUrl   String?
+  bannerUrl String?
+  endereco  String?
+  cidade    String?
+  estado    String?
+  cep       String?
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("perfis_usuarios")
+}
+
+model CarteiraUsuario {
+  id              String              @id @default(uuid())
+  usuarioId       String              @unique
+  saldo           Float               @default(0)
+  chavePix        String?
+  saqueAutomatico Boolean             @default(false)
+  usuario         Usuario             @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  transacoes      TransacaoCarteira[]
+
+  @@map("carteiras_usuarios")
+}
+
+model TransacaoCarteira {
+  id         String          @id @default(uuid())
+  carteiraId String
+  valor      Float
+  tipo       TipoTransacao
+  descricao  String?
+  criadoEm   DateTime        @default(now())
+  carteira   CarteiraUsuario @relation(fields: [carteiraId], references: [id])
+
+  @@map("transacoes_carteira")
+}
+
+model Veiculo {
+  id        String      @id @default(uuid())
+  usuarioId String
+  tipo      TipoVeiculo
+  marca     String
+  modelo    String
+  ano       Int
+  placa     String
+  usuario   Usuario     @relation(fields: [usuarioId], references: [id])
+
+  @@map("veiculos")
+}
+
+model DocumentoMotorista {
+  id        String       @id @default(uuid())
+  usuarioId String
+  numeroCnh String
+  categoria CategoriaCNH
+  validade  DateTime
+  status    String       @default("PENDENTE")
+  usuario   Usuario      @relation(fields: [usuarioId], references: [id])
+
+  @@map("documentos_motorista")
+}
+
+model Categoria {
+  id        String   @id @default(uuid())
+  nome      String   @unique
+  descricao String?
+  icone     String?
+  missoes   Missao[]
+
+  @@map("categorias")
+}
+
+model Missao {
+  id           String            @id @default(uuid())
+  titulo       String
+  descricao    String
+  valor        Float
+  prazo        DateTime?
+  status       StatusMissao      @default(ABERTA)
+  latitude     Float?
+  longitude    Float?
+  endereco     String?
+  numero       String?
+  complemento  String?
+  referencia   String?
+  contatoNome  String?
+  contatoTel   String?
+  horarioInicio DateTime?
+  horarioFim    DateTime?
+  urgente       Boolean           @default(false)
+  clienteId    String
+  executorId   String?
+  categoriaId  String
+  criadoEm     DateTime          @default(now())
+  atualizadoEm DateTime          @updatedAt
+  chat         Chat?
+  historico    HistoricoMissao[]
+  categoria    Categoria         @relation(fields: [categoriaId], references: [id])
+  cliente      Usuario           @relation("ClienteMissao", fields: [clienteId], references: [id])
+  executor     Usuario?          @relation("ExecutorMissao", fields: [executorId], references: [id])
+  pagamento    Pagamento?
+  provas       ProvaMissao[]
+
+  @@map("missoes")
+}
+
+model ProvaMissao {
+  id         String    @id @default(uuid())
+  missaoId   String
+  tipo       TipoProva
+  url        String
+  comentario String?
+  criadoEm   DateTime  @default(now())
+  missao     Missao    @relation(fields: [missaoId], references: [id], onDelete: Cascade)
+
+  @@map("provas_missao")
+}
+
+model Pagamento {
+  id             String   @id @default(uuid())
+  missaoId       String   @unique
+  valor          Float
+  taxaPlataforma Float    @default(0)
+  valorLiquido   Float    @default(0)
+  status         String   @default("PENDENTE")
+  metodo         String?
+  criadoEm       DateTime @default(now())
+  missao         Missao   @relation(fields: [missaoId], references: [id])
+
+  @@map("pagamentos")
+}
+
+model Avaliacao {
+  id          String   @id @default(uuid())
+  nota        Int
+  comentario  String?
+  criadoEm    DateTime @default(now())
+  avaliadorId String
+  avaliadoId  String
+  avaliado    Usuario  @relation("Avaliado", fields: [avaliadoId], references: [id])
+  avaliador   Usuario  @relation("Avaliador", fields: [avaliadorId], references: [id])
+
+  @@map("avaliacoes")
+}
+
+model Chat {
+  id         String     @id @default(uuid())
+  missaoId   String?    @unique
+  clienteId  String
+  executorId String
+  criadoEm   DateTime   @default(now())
+  cliente    Usuario    @relation("ClienteChat", fields: [clienteId], references: [id])
+  executor   Usuario    @relation("ExecutorChat", fields: [executorId], references: [id])
+  missao     Missao?    @relation(fields: [missaoId], references: [id])
+  mensagens  Mensagem[]
+
+  @@map("chats")
+}
+
+model Mensagem {
+  id          String   @id @default(uuid())
+  chatId      String
+  remetenteId String
+  conteudo    String
+  lida        Boolean  @default(false)
+  criadoEm    DateTime @default(now())
+  chat        Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  remetente   Usuario  @relation(fields: [remetenteId], references: [id])
+
+  @@map("mensagens")
+}
+
+model Notificacao {
+  id        String   @id @default(uuid())
+  usuarioId String
+  titulo    String
+  mensagem  String
+  lida      Boolean  @default(false)
+  tipo      String?
+  criadoEm  DateTime @default(now())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("notificacoes")
+}
+
+model HistoricoMissao {
+  id             String        @id @default(uuid())
+  missaoId       String
+  statusAnterior StatusMissao?
+  statusNovo     StatusMissao
+  observacao     String?
+  criadoEm       DateTime      @default(now())
+  missao         Missao        @relation(fields: [missaoId], references: [id], onDelete: Cascade)
+
+  @@map("historico_missoes")
+}
+
+model RelatorioDenuncia {
+  id            String   @id @default(uuid())
+  denuncianteId String
+  denunciadoId  String?
+  motivo        String
+  descricao     String?
+  status        String   @default("ABERTO")
+  criadoEm      DateTime @default(now())
+  denunciado    Usuario? @relation("Denunciado", fields: [denunciadoId], references: [id])
+  denunciante   Usuario  @relation("Denunciante", fields: [denuncianteId], references: [id])
+
+  @@map("relatorios_denuncia")
+}
+
+enum TipoUsuario {
+  CLIENTE
+  EXECUTOR
+  ADMIN
+}
+
+enum StatusMissao {
+  ABERTA
+  ACEITA
+  EM_EXECUCAO
+  AGUARDANDO_APROVACAO
+  EM_DISPUTA
+  CONCLUIDA
+  CANCELADA
+}
+
+enum VerificacaoStatus {
+  IDLE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TipoVeiculo {
+  MOTO
+  CARRO
+  VAN
+  CAMINHAO
+  ONIBUS
+}
+
+enum CategoriaCNH {
+  A
+  B
+  C
+  D
+  E
+}
+
+enum TipoProva {
+  FOTO
+  VIDEO
+  DOCUMENTO
+  RECIBO
+}
+
+enum TipoTransacao {
+  DEPOSITO
+  SAQUE
+  PAGAMENTO_MISSAO
+  RECEBIMENTO_MISSAO
+  ESTORNO
+}

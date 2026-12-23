@@ -1,0 +1,161 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { StatusMissao as StatusMissaoPrisma } from '@prisma/client';
+import { aplicarRateLimit } from '@/middlewares/rateLimit';
+import { obterUsuarioAutenticado, exigirTipo } from '@/middlewares/autenticacao';
+import { configurarEventos } from '@/eventos/configurarEventos';
+import { criarMissaoUseCase } from '@/modulos/missoes/interface/instancias';
+import { clientePrisma } from '@/infraestrutura/bancoDeDados/clientePrisma';
+import { distanciaKm } from '@/utilitarios/geolocalizacao';
+
+export async function GET(req: NextRequest) {
+  try {
+    configurarEventos();
+    aplicarRateLimit(req);
+    const url = new URL(req.url);
+
+    const categoriaId = url.searchParams.get('categoriaId') ?? undefined;
+    const latitude = url.searchParams.get('latitude');
+    const longitude = url.searchParams.get('longitude');
+    const raioKm = url.searchParams.get('raioKm');
+    const valorMin = url.searchParams.get('valorMin');
+    const valorMax = url.searchParams.get('valorMax');
+    const urgenteParam = url.searchParams.get('urgente');
+    const verificadoParam = url.searchParams.get('verificado');
+    const busca = url.searchParams.get('busca')?.trim() || undefined;
+
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1) || 1);
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? 20) || 20));
+
+    const statusParam = url.searchParams.getAll('status');
+    const status = statusParam.length ? (statusParam as StatusMissaoPrisma[]) : undefined;
+
+    const latNum = latitude ? Number(latitude) : undefined;
+    const lngNum = longitude ? Number(longitude) : undefined;
+    const raioNum = raioKm ? Number(raioKm) : undefined;
+    const usarGeo =
+      typeof latNum === 'number' &&
+      Number.isFinite(latNum) &&
+      typeof lngNum === 'number' &&
+      Number.isFinite(lngNum) &&
+      typeof raioNum === 'number' &&
+      Number.isFinite(raioNum);
+
+    // Pré-filtro bounding box no banco quando há geolocalização
+    const deltaLat = usarGeo ? raioNum! / 111 : 0;
+    const deltaLng = usarGeo ? raioNum! / (111 * Math.max(0.1, Math.cos((latNum! * Math.PI) / 180))) : 0;
+
+    const where: any = {
+      categoriaId,
+      status: status ? { in: status } : undefined,
+      urgente: urgenteParam === 'true' ? true : urgenteParam === 'false' ? false : undefined,
+      cliente: verificadoParam === 'true' ? { verificado: true } : undefined,
+      valor:
+        valorMin || valorMax
+          ? {
+              gte: valorMin ? Number(valorMin) : undefined,
+              lte: valorMax ? Number(valorMax) : undefined,
+            }
+          : undefined,
+      ...(busca
+        ? {
+            OR: [
+              { titulo: { contains: busca, mode: 'insensitive' } },
+              { descricao: { contains: busca, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+      ...(usarGeo
+        ? {
+            latitude: { gte: latNum! - deltaLat, lte: latNum! + deltaLat },
+            longitude: { gte: lngNum! - deltaLng, lte: lngNum! + deltaLng },
+          }
+        : {}),
+    };
+
+    const include = {
+      categoria: { select: { id: true, nome: true, icone: true } },
+      cliente: { select: { id: true, nome: true, verificado: true, reputacao: true } },
+    };
+
+    let itens: any[] = [];
+    let total = 0;
+
+    if (usarGeo) {
+      const candidatas = await clientePrisma.missao.findMany({
+        where,
+        include,
+        orderBy: [{ urgente: 'desc' }, { criadoEm: 'desc' }],
+      });
+
+      const origem = { latitude: latNum!, longitude: lngNum! };
+      const filtradas = candidatas.filter((m) => {
+        if (typeof m.latitude !== 'number' || typeof m.longitude !== 'number') return false;
+        return distanciaKm(origem, { latitude: m.latitude, longitude: m.longitude }) <= raioNum!;
+      });
+
+      total = filtradas.length;
+      const inicio = (page - 1) * limit;
+      itens = filtradas.slice(inicio, inicio + limit);
+    } else {
+      const [contagem, pagina] = await Promise.all([
+        clientePrisma.missao.count({ where }),
+        clientePrisma.missao.findMany({
+          where,
+          include,
+          orderBy: [{ urgente: 'desc' }, { criadoEm: 'desc' }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+      ]);
+      total = contagem;
+      itens = pagina;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    const payload = itens.map((m) => ({
+      id: m.id,
+      titulo: m.titulo,
+      descricao: m.descricao,
+      valor: m.valor,
+      status: m.status,
+      urgente: m.urgente,
+      prazo: m.prazo,
+      categoriaId: m.categoriaId,
+      categoria: m.categoria,
+      clienteId: m.clienteId,
+      cliente: m.cliente,
+      executorId: m.executorId,
+      latitude: m.latitude,
+      longitude: m.longitude,
+      endereco: m.endereco,
+      criadoEm: m.criadoEm,
+    }));
+
+    return NextResponse.json(payload, {
+      status: 200,
+      headers: {
+        'X-Total-Count': String(total),
+        'X-Page': String(page),
+        'X-Limit': String(limit),
+        'X-Total-Pages': String(totalPages),
+      },
+    });
+  } catch (err: any) {
+    return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    configurarEventos();
+    aplicarRateLimit(req, { maximo: 30, janelaMs: 60_000 });
+    const usuario = obterUsuarioAutenticado(req);
+    exigirTipo(usuario, ['CLIENTE', 'ADMIN']);
+    const body = await req.json();
+    const resultado = await criarMissaoUseCase.executar({ ...body, clienteId: usuario.sub });
+    return NextResponse.json(resultado, { status: 201 });
+  } catch (err: any) {
+    return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
+  }
+}
