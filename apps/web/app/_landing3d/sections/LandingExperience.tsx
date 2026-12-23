@@ -1,16 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { BrandLogo } from '../../_components/BrandLogo';
 import { useDeviceTier } from '../hooks/useDeviceTier';
-import { MobileBackdrop } from '../scene/MobileBackdrop';
+import { ScrollVideoCanvas } from '../scene/ScrollVideoCanvas';
 import type { ActiveSceneId, ScrollExperienceState } from '../types';
-import { HeroSection } from './HeroSection';
 import { StorytellingSection } from './StorytellingSection';
 import { HowItWorksSection } from './HowItWorksSection';
 import { SecuritySection } from './SecuritySection';
@@ -20,18 +18,12 @@ import { EliteSection } from './EliteSection';
 import { FaqSection } from './FaqSection';
 import { FinalCtaSection } from './FinalCtaSection';
 
-const ExperienceCanvas = dynamic(() => import('../scene/ExperienceCanvas'), {
-  ssr: false,
-  loading: () => <MobileBackdrop />,
-});
-
 gsap.registerPlugin(ScrollTrigger);
 
 export function LandingExperience() {
-  const { tier, reducedMotion, ready } = useDeviceTier();
+  const { tier, reducedMotion } = useDeviceTier();
   const [activeScene, setActiveScene] = useState<ActiveSceneId>('hero');
   const storySectionRef = useRef<HTMLElement | null>(null);
-  const cursorHaloRef = useRef<HTMLDivElement | null>(null);
 
   const scrollRef = useRef<ScrollExperienceState>({
     progress: 0,
@@ -41,33 +33,14 @@ export function LandingExperience() {
     pointerY: 0,
   });
 
-  // Rastreamento suave do ponteiro (desktop/tablet)
-  useEffect(() => {
-    if (tier !== 'desktop' && tier !== 'tablet') return;
-
-    const onPointerMove = (e: PointerEvent) => {
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;
-      const ny = -((e.clientY / window.innerHeight) * 2 - 1);
-      scrollRef.current.pointerX = nx;
-      scrollRef.current.pointerY = ny;
-
-      if (cursorHaloRef.current) {
-        cursorHaloRef.current.style.transform = `translate3d(${e.clientX - 180}px, ${e.clientY - 180}px, 0)`;
-      }
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onPointerMove);
-  }, [tier]);
-
-  // Lenis + GSAP ScrollTrigger sincronizados com as cenas 3D
+  // Lenis + GSAP ScrollTrigger sincronizando o Scrubbing dos 140 frames com os capítulos
   useEffect(() => {
     let lenis: Lenis | null = null;
     let rafId = 0;
 
     if (!reducedMotion && tier === 'desktop') {
       lenis = new Lenis({
-        duration: 1.1,
+        duration: 1.15,
         smoothWheel: true,
       });
 
@@ -88,27 +61,29 @@ export function LandingExperience() {
       end: 'bottom bottom',
       onUpdate: (self) => {
         scrollRef.current.progress = self.progress;
-        if (self.progress > 0.82 && scrollRef.current.activeScene !== 'final') {
-          scrollRef.current.activeScene = 'final';
-          setActiveScene('final');
-        }
       },
     });
 
     const storyTrigger = storySectionRef.current
       ? ScrollTrigger.create({
           trigger: storySectionRef.current,
-          start: 'top center',
-          end: 'bottom center',
+          start: 'top top',
+          end: 'bottom bottom',
           onUpdate: (self) => {
             const p = self.progress;
             scrollRef.current.storyProgress = p;
 
+            // Sincronizado com os momentos exatos de city_hero.mp4 (0..10s):
+            // 0.00-0.18: Hero + Executor começa a andar
+            // 0.18-0.42: Chega no Pin #1 + pulso esmeralda na cidade (Conexão)
+            // 0.42-0.70: Pin #2 sobe no prédio da esquina + caminha até lá (Oportunidade)
+            // 0.70-0.86: Entrega + proteção Escrow (Proteção)
+            // 0.86-1.00: Explosão de partículas verdes na cidade (Missão Cumprida)
             let next: ActiveSceneId = 'hero';
-            if (p > 0.74) next = 'conclusao';
-            else if (p > 0.45) next = 'protecao';
-            else if (p > 0.2) next = 'oportunidade';
-            else if (p > 0.02) next = 'conexao';
+            if (p >= 0.85) next = 'conclusao';
+            else if (p >= 0.68) next = 'protecao';
+            else if (p >= 0.40) next = 'oportunidade';
+            else if (p >= 0.16) next = 'conexao';
 
             if (scrollRef.current.activeScene !== next) {
               scrollRef.current.activeScene = next;
@@ -126,40 +101,12 @@ export function LandingExperience() {
     };
   }, [reducedMotion, tier]);
 
-  const showWebGL = ready && tier !== 'fallback';
-
   return (
     <div className="relative min-h-screen bg-[#091321] text-[#F5F8FC] overflow-x-hidden selection:bg-[#16C784] selection:text-[#091321]">
-      {/* Fundo 3D fotorrealista (Nano Banana) + partículas WebGL sutis */}
-      {showWebGL ? (
-        <ExperienceCanvas
-          tier={tier}
-          scrollRef={scrollRef}
-          activeScene={activeScene}
-          hasCompletionImage
-        />
-      ) : (
-        <ExperienceCanvas
-          tier="fallback"
-          scrollRef={scrollRef}
-          activeScene={activeScene}
-          hasCompletionImage
-        />
-      )}
+      {/* Motor Cinematográfico: 140 frames WebP desenhados em <canvas> sincronizados ao scroll */}
+      <ScrollVideoCanvas scrollRef={scrollRef} />
 
-      {/* Halo contextual sutil seguindo o ponteiro sem substituir o cursor nativo */}
-      {tier === 'desktop' && (
-        <div
-          ref={cursorHaloRef}
-          aria-hidden="true"
-          className="fixed top-0 left-0 w-[360px] h-[360px] rounded-full pointer-events-none z-[1] opacity-25 blur-[90px] transition-opacity duration-500"
-          style={{
-            background: 'radial-gradient(circle, rgba(22,199,132,0.55) 0%, transparent 70%)',
-          }}
-        />
-      )}
-
-      {/* Header fixo glassmorphism */}
+      {/* Header fixo minimalista */}
       <header className="fixed top-0 inset-x-0 z-50 border-b border-white/10 bg-[#091321]/70 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
@@ -204,19 +151,21 @@ export function LandingExperience() {
         </div>
       </header>
 
-      {/* Conteúdo limpo sobreposto ao palco 3D */}
+      {/* Conteúdo */}
       <main className="relative z-10">
-        <HeroSection />
+        {/* Pista Cinematográfica Integrada (Hero + Cenas 01 → 04 sincronizadas com os 140 frames) */}
         <StorytellingSection sectionRef={storySectionRef} activeScene={activeScene} />
-        <div className="bg-gradient-to-b from-transparent via-[#091321]/95 to-[#091321]/95">
+
+        {/* Seções editoriais limpas abaixo da experiência cinematográfica */}
+        <div className="relative bg-gradient-to-b from-[#091321]/85 via-[#091321] to-[#091321]">
           <HowItWorksSection />
           <SecuritySection />
           <AudienceSection />
           <CategoriesSection />
           <EliteSection />
           <FaqSection />
+          <FinalCtaSection />
         </div>
-        <FinalCtaSection />
       </main>
     </div>
   );
