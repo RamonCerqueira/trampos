@@ -6,13 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Mail, ArrowRight, GitCommit } from 'lucide-react';
+import { Mail, ArrowRight, ShieldCheck, Camera, Wallet, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../../_components/BrandLogo';
 import { PasswordInput } from '../../_components/PasswordInput';
 import { AlertaErro } from '../../_components/AlertaErro';
 import { apiFetch } from '../../_lib/api';
-import { Botao } from '../../_components/Botao';
-import { Campo } from '../../_components/Campo';
 import { clsx } from 'clsx';
 
 const schema = z.object({
@@ -26,7 +24,6 @@ type Formulario = z.infer<typeof schema>;
 export default function LoginPage() {
   const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -49,135 +46,166 @@ export default function LoginPage() {
       });
 
       router.push('/painel');
-    } catch (e: any) {
-      setErro(e?.message ?? 'E-mail ou senha incorretos. Tente novamente.');
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'E-mail ou senha incorretos. Tente novamente.';
+      setErro(msg);
     }
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-white">
-      {/* Left Side: Illustration/Branding */}
-      <div className="hidden md:flex md:w-1/2 bg-zinc-900 p-12 flex-col justify-between text-white relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500 rounded-full -mr-48 -mt-48 opacity-10 blur-3xl"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-600 rounded-full -ml-48 -mb-48 opacity-10 blur-3xl"></div>
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#091321] text-[#F5F8FC]">
+      {/* Lado Esquerdo: Identidade & Confiança */}
+      <div className="hidden md:flex md:w-[48%] bg-[#0B1626] border-r border-white/10 p-12 lg:p-16 flex-col justify-between relative overflow-hidden">
+        <div className="absolute -top-32 -right-32 w-96 h-96 bg-[#16C784]/12 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-[#54F5B0]/8 rounded-full blur-[120px] pointer-events-none" />
 
-        <Link href="/" className="relative z-10">
+        <Link href="/" className="relative z-10 inline-flex items-center gap-3 w-fit">
           <BrandLogo size="lg" className="text-white" />
         </Link>
 
-        <div className="relative z-10 space-y-6">
-          <h2 className="text-6xl font-black leading-none tracking-tighter uppercase">
-            Resolva tudo.<br />
-            <span className="text-emerald-500">Ganhe com isso.</span>
+        <div className="relative z-10 space-y-6 max-w-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-[#16C784]/30 text-[#54F5B0] text-xs font-semibold">
+            <span className="h-2 w-2 rounded-full bg-[#16C784]" />
+            Acesso seguro ao portal
+          </div>
+          <h2 className="text-4xl lg:text-5xl font-black leading-[1.05] tracking-tight text-[#F5F8FC]">
+            Resolva tudo.
+            <br />
+            <span className="text-[#16C784]">Ganhe com isso.</span>
           </h2>
-          <p className="text-zinc-400 font-medium text-xl max-w-md leading-relaxed">
-            A maior plataforma de serviços sob demanda do Brasil. Segurança, rapidez e liquidez em cada missão.
+          <p className="text-[#8290A5] text-base leading-relaxed">
+            Gerencie suas missões, acompanhe provas de entrega e movimente seu saldo via PIX com
+            proteção em Escrow.
           </p>
         </div>
 
-        <div className="relative z-10 flex gap-12 border-t border-white/5 pt-12">
-          <div>
-            <p className="text-4xl font-black text-emerald-500">10k+</p>
-            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mt-1">Missões Reais</p>
+        <div className="relative z-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-8">
+          <div className="space-y-1.5">
+            <ShieldCheck className="h-5 w-5 text-[#16C784]" />
+            <p className="text-xs font-bold text-[#F5F8FC]">Escrow Ativo</p>
+            <p className="text-[11px] text-[#8290A5]">Saldo protegido</p>
           </div>
-          <div>
-            <p className="text-4xl font-black text-white">4.9/5</p>
-            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mt-1">Satisfação</p>
+          <div className="space-y-1.5">
+            <Camera className="h-5 w-5 text-[#16C784]" />
+            <p className="text-xs font-bold text-[#F5F8FC]">Comprovação</p>
+            <p className="text-[11px] text-[#8290A5]">Entrega auditável</p>
+          </div>
+          <div className="space-y-1.5">
+            <Wallet className="h-5 w-5 text-[#16C784]" />
+            <p className="text-xs font-bold text-[#F5F8FC]">PIX Nativo</p>
+            <p className="text-[11px] text-[#8290A5]">Saque na carteira</p>
           </div>
         </div>
       </div>
 
-      {/* Right Side: Login Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 lg:p-24 bg-gray-50">
+      {/* Lado Direito: Formulário Limpo */}
+      <div className="w-full md:w-[52%] flex flex-col justify-center items-center p-6 sm:p-12 lg:p-20 bg-[#091321]">
         <div className="w-full max-w-md space-y-8">
-          <div className="text-center md:text-left">
-            <h1 className="text-3xl font-bold text-gray-900">Bem-vindo de volta</h1>
-            <p className="mt-2 text-gray-600">
+          <div className="flex items-center justify-between md:hidden pb-2">
+            <Link href="/">
+              <BrandLogo size="md" className="text-white" />
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8290A5] hover:text-[#F5F8FC]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Voltar
+            </Link>
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-3xl font-black tracking-tight text-[#F5F8FC]">
+              Bem-vindo de volta
+            </h1>
+            <p className="text-sm text-[#8290A5]">
               Ainda não tem uma conta?{' '}
-              <Link href="/cadastro" className="text-emerald-600 font-black uppercase tracking-widest text-[10px] hover:underline">
+              <Link
+                href="/cadastro"
+                className="text-[#54F5B0] font-bold hover:underline"
+              >
                 Cadastre-se grátis
               </Link>
             </p>
           </div>
 
-          <AlertaErro erro={erro} aoFechar={() => setErro(null)} />
+          <div className="p-7 sm:p-8 rounded-3xl bg-[#101D30]/90 border border-white/10 shadow-2xl space-y-6">
+            <AlertaErro erro={erro} aoFechar={() => setErro(null)} />
 
-          <form className="space-y-6" onSubmit={handleSubmit(aoEnviar)} method="POST">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1">E-mail</label>
-              <div className="relative group">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 group-focus-within:text-emerald-600 transition-colors" />
-                <input
-                  {...register('email')}
-                  type="email"
-                  placeholder="exemplo@email.com"
-                  className={clsx(
-                    "w-full h-12 pl-12 pr-4 rounded-xl border bg-white outline-none transition-all",
-                    errors.email ? "border-red-300 focus:ring-4 focus:ring-red-50" : "border-gray-200 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50"
-                  )}
-                />
+            <form className="space-y-5" onSubmit={handleSubmit(aoEnviar)} method="POST">
+              <div className="space-y-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#CBD5E1] ml-1">
+                  E-mail
+                </label>
+                <div className="relative group">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8290A5] group-focus-within:text-[#16C784] transition-colors" />
+                  <input
+                    {...register('email')}
+                    type="email"
+                    placeholder="exemplo@email.com"
+                    className={clsx(
+                      'w-full h-12 pl-11 pr-4 rounded-xl border bg-[#091321] text-[#F5F8FC] placeholder:text-[#64748B] text-sm outline-none transition-all',
+                      errors.email
+                        ? 'border-red-500/60 focus:ring-2 focus:ring-red-500/20'
+                        : 'border-white/10 focus:border-[#16C784] focus:ring-2 focus:ring-[#16C784]/20'
+                    )}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="text-xs text-red-400 ml-1">{errors.email.message}</p>
+                )}
               </div>
-              {errors.email && <p className="text-xs text-red-600 ml-1">{errors.email.message}</p>}
-            </div>
 
-            <PasswordInput 
-              label="Senha"
-              register={register('senha')}
-              error={errors.senha?.message}
-            />
-
-            <div className="flex items-center gap-2 ml-1">
-              <input
-                {...register('lembrar')}
-                type="checkbox"
-                id="lembrar"
-                className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600"
+              <PasswordInput
+                label="Senha"
+                register={register('senha')}
+                error={errors.senha?.message}
+                dark
               />
-              <label htmlFor="lembrar" className="text-sm text-gray-600 select-none cursor-pointer">
-                Manter conectado por 30 dias
-              </label>
-            </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full h-14 bg-zinc-900 text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-xl shadow-zinc-200 hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 disabled:opacity-70 active:scale-95"
-            >
-              {isSubmitting ? (
-                <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  Entrar no Portal
-                  <ArrowRight className="h-5 w-5" />
-                </>
-              )}
-            </button>
-
-            <div className="relative py-4">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200"></div>
+              <div className="flex items-center justify-between pt-1">
+                <label
+                  htmlFor="lembrar"
+                  className="flex items-center gap-2.5 text-xs text-[#9AA8BD] select-none cursor-pointer"
+                >
+                  <input
+                    {...register('lembrar')}
+                    type="checkbox"
+                    id="lembrar"
+                    className="h-4 w-4 rounded border-white/20 bg-[#091321] accent-[#16C784]"
+                  />
+                  Manter conectado
+                </label>
+                <Link
+                  href="/#faq"
+                  className="text-xs font-semibold text-[#8290A5] hover:text-[#54F5B0] transition-colors"
+                >
+                  Precisa de ajuda?
+                </Link>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-gray-50 px-2 text-gray-500">Ou continue com</span>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <button type="button" className="flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all">
-                <svg className="h-5 w-5" viewBox="0 0 24 24">
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-                </svg>
-                Google
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-13 py-3.5 bg-[#16C784] text-[#091321] rounded-2xl font-bold text-sm tracking-wide hover:bg-[#54F5B0] transition-all flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.98] shadow-[0_16px_40px_-12px_rgba(22,199,132,0.5)]"
+              >
+                {isSubmitting ? (
+                  <div className="h-5 w-5 border-2 border-[#091321]/30 border-t-[#091321] rounded-full animate-spin" />
+                ) : (
+                  <>
+                    Entrar no Portal
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
               </button>
-              <button type="button" className="flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all">
-                <GitCommit className="h-5 w-5" />
-                GitHub
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
+
+          <p className="text-center text-xs text-[#64748B]">
+            <Link href="/" className="hover:text-[#9AA8BD] transition-colors">
+              ← Voltar para a página inicial
+            </Link>
+          </p>
         </div>
       </div>
     </div>
