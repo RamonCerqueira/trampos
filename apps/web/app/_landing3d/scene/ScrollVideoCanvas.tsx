@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { ScrollExperienceState } from '../types';
 
-const TOTAL_FRAMES = 140;
+const TOTAL_FRAMES = 180;
 
 function frameUrl(index: number): string {
   const num = String(Math.min(TOTAL_FRAMES, Math.max(1, index + 1))).padStart(3, '0');
@@ -42,8 +42,8 @@ export function ScrollVideoCanvas({ scrollRef }: ScrollVideoCanvasProps) {
     const drawFrame = (img: HTMLImageElement) => {
       const cw = window.innerWidth;
       const ch = window.innerHeight;
-      const iw = img.naturalWidth || 1280;
-      const ih = img.naturalHeight || 720;
+      const iw = img.naturalWidth || 1920;
+      const ih = img.naturalHeight || 1080;
 
       // Cover sem distorção
       const scale = Math.max(cw / iw, ch / ih);
