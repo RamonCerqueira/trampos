@@ -186,7 +186,7 @@ export function StorytellingSection({ sectionRef, activeScene }: StorytellingSec
           </div>
 
           {/* Indicador lateral minimalista de progresso da jornada */}
-          <div className="hidden lg:flex flex-col items-end gap-3.5">
+          <div className="hidden lg:flex flex-col items-end gap-3.5 px-4 py-4 rounded-2xl bg-[#091321]/60 border border-white/10 backdrop-blur-md">
             {CHAPTERS.map((ch) => {
               const active = current === ch.id;
               return (

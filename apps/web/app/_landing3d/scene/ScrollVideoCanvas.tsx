@@ -101,17 +101,24 @@ export function ScrollVideoCanvas({ scrollRef }: ScrollVideoCanvasProps) {
       }
     }, 350);
 
-    const renderLoop = () => {
+    const renderLoop = (now: number) => {
       if (cancelled) return;
       const { storyProgress, progress } = scrollRef.current;
 
-      // Mapeia o progresso da pista cinematográfica (0..1) diretamente para os 140 frames
-      // No CTA final (> 0.85), retorna suavemente para o frame final luminoso
-      const effectiveProgress = progress > 0.85 ? 0.96 : Math.min(1, Math.max(0, storyProgress));
-      const targetFrame = effectiveProgress * (TOTAL_FRAMES - 1);
+      // Enquanto o usuário está parado no topo (Hero), anima suavemente em loop (ping-pong) os primeiros frames
+      // para a cidade e o executor ficarem vivos imediatamente; ao rolar, o scroll assume o controle total.
+      let targetFrame: number;
+      if (storyProgress < 0.015 && progress < 0.05) {
+        const idleMaxFrame = 26;
+        const cycle = (Math.sin(now * 0.0011 - Math.PI / 2) + 1) * 0.5;
+        targetFrame = cycle * idleMaxFrame;
+      } else {
+        const effectiveProgress = progress > 0.85 ? 0.96 : Math.min(1, Math.max(0, storyProgress));
+        targetFrame = effectiveProgress * (TOTAL_FRAMES - 1);
+      }
 
       // Interpolação suave (inércia cinematográfica)
-      currentFrameFloat += (targetFrame - currentFrameFloat) * 0.16;
+      currentFrameFloat += (targetFrame - currentFrameFloat) * 0.14;
       const idx = Math.round(currentFrameFloat);
 
       if (idx !== lastDrawnIndex) {
