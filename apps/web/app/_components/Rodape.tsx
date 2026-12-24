@@ -1,14 +1,22 @@
+import Link from 'next/link';
+
 export function Rodape() {
   return (
-    <footer className="w-full border-t border-gray-200 bg-black py-6 px-6">
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p className="text-sm text-gray-500">
-          © {new Date().getFullYear()} Missão Cumprida. Todos os direitos reservados.
+    <footer className="w-full border-t border-slate-200/70 dark:border-white/[0.06] bg-white/60 dark:bg-[#091321]/80 py-5 px-6 md:px-8">
+      <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p className="text-xs text-slate-500 dark:text-[#8290A5]">
+          © {new Date().getFullYear()} Trampos • Missão Cumprida. Todos os direitos reservados.
         </p>
-        <nav className="flex gap-6">
-          <a href="#" className="text-xs text-gray-500 hover:text-blue-600 transition-colors">Ajuda</a>
-          <a href="#" className="text-xs text-gray-500 hover:text-blue-600 transition-colors">Termos</a>
-          <a href="#" className="text-xs text-gray-500 hover:text-blue-600 transition-colors">Privacidade</a>
+        <nav className="flex gap-5">
+          <Link href="/#faq" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
+            Ajuda
+          </Link>
+          <Link href="/#seguranca" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
+            Segurança Escrow
+          </Link>
+          <Link href="/configuracoes" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
+            Privacidade
+          </Link>
         </nav>
       </div>
     </footer>

@@ -14,7 +14,7 @@ export default function PortalLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      <div className="flex min-h-screen bg-[#F5F8FC] dark:bg-[#091321] text-[#091321] dark:text-[#F5F8FC]">
         {/* Sidebar - Desktop */}
         <Sidebar />
 
@@ -32,18 +32,18 @@ export default function PortalLayout({
 
 function PortalContent({ children }: { children: React.ReactNode }) {
   const { collapsed, isMobile } = useSidebar();
-  
+
   return (
-    <div 
+    <div
       className={clsx(
-        "flex flex-1 flex-col transition-all duration-500 ease-in-out pb-32 md:pb-6",
-        isMobile ? "pl-0" : (collapsed ? "md:pl-[120px]" : "md:pl-[330px]")
+        "flex flex-1 flex-col transition-all duration-300 ease-out pb-28 md:pb-6 min-w-0",
+        isMobile ? "pl-0" : (collapsed ? "md:pl-[108px]" : "md:pl-[288px]")
       )}
     >
       <Cabecalho />
-      
-      <main className="flex-1 p-4 md:p-8">
-        <div className="max-w-full lg:max-w-[1600px] mx-auto">
+
+      <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        <div className="max-w-full lg:max-w-[1440px] mx-auto">
           {children}
         </div>
       </main>

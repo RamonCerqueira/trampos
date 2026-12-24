@@ -2,19 +2,19 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  Target, 
-  Wallet, 
-  MessageSquare, 
-  Bell, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Target,
+  Wallet,
+  MessageSquare,
+  Bell,
+  Settings,
   User,
   LogOut,
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
-  Zap
+  ShieldCheck,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useSidebar } from '../_context/SidebarContext';
@@ -29,7 +29,7 @@ const menuItems = [
   { icon: Bell, label: 'Notificações', href: '/notificacoes' },
 ];
 
-const secondaryItems = [
+const accountItems = [
   { icon: User, label: 'Meu Perfil', href: '/perfil' },
   { icon: Settings, label: 'Configurações', href: '/configuracoes' },
 ];
@@ -38,6 +38,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { collapsed, setCollapsed } = useSidebar();
+  const [user, setUser] = useState<any>(null);
 
   const handleLogout = async () => {
     try {
@@ -47,7 +48,6 @@ export function Sidebar() {
     }
     router.push('/login');
   };
-  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
     apiFetch<any>('/api/usuarios/me').then(setUser).catch(() => {});
@@ -56,89 +56,75 @@ export function Sidebar() {
   const isAdmin = user?.tipo === 'ADMIN';
 
   return (
-    <aside 
+    <aside
       className={clsx(
-        "fixed left-6 top-6 z-40 h-[calc(100vh-3rem)] border border-zinc-200/50 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/70 backdrop-blur-xl transition-all duration-500 hidden md:flex flex-col rounded-[3rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-black/40 inner-glow",
-        collapsed ? "w-24" : "w-72"
+        'fixed left-4 top-4 z-40 h-[calc(100vh-2rem)] border border-slate-200/80 dark:border-white/[0.07] bg-white/90 dark:bg-[#0D192B]/90 backdrop-blur-xl transition-all duration-300 hidden md:flex flex-col rounded-3xl shadow-xl shadow-slate-900/5 dark:shadow-black/40 inner-glow',
+        collapsed ? 'w-[84px]' : 'w-[256px]'
       )}
     >
-      {/* Mini Toggle Trigger - Super Discreto */}
-      <button 
+      {/* Toggle discreto na borda */}
+      <button
+        type="button"
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute -right-3 top-12 h-6 w-6 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-emerald-500 transition-all shadow-md z-50 group/toggle"
+        aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+        className="absolute -right-3 top-9 h-6 w-6 rounded-full bg-white dark:bg-[#101D30] border border-slate-200 dark:border-white/15 flex items-center justify-center text-slate-400 hover:text-[#16C784] hover:border-[#16C784]/50 transition-colors shadow-md z-50"
       >
-        {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
+        {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
       </button>
 
-      {/* Logo Section */}
-      <div className="flex h-24 items-center justify-between px-8 shrink-0 border-b border-zinc-100 dark:border-white/5">
-        {!collapsed && (
-          <Link href="/painel" className="flex items-center gap-3 group">
-            <div className="h-11 w-11 rounded-2xl bg-white dark:bg-zinc-900 flex items-center justify-center shadow-2xl shadow-zinc-200/50 dark:shadow-black/20 group-hover:rotate-12 transition-transform duration-500 overflow-hidden border border-zinc-100 dark:border-zinc-800">
-              <img src="/assets/images/logoSemNome.png" alt="Logo" className="h-7 w-7 object-contain" />
-            </div>
+      {/* Marca única e limpa */}
+      <div className="flex h-20 items-center px-5 shrink-0 border-b border-slate-100 dark:border-white/[0.06]">
+        <Link
+          href="/painel"
+          className={clsx('flex items-center group', collapsed ? 'mx-auto' : 'gap-3')}
+        >
+          <div className="h-10 w-10 rounded-xl bg-[#091321] dark:bg-[#101D30] border border-white/10 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+            <img src="/assets/images/logoSemNome.png" alt="Trampos" className="h-6 w-6 object-contain" />
+          </div>
+          {!collapsed && (
             <div className="flex flex-col">
-              <span className="font-black text-2xl text-zinc-900 dark:text-white leading-none tracking-tighter">Trampos</span>
-              <span className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.2em] leading-none mt-1">SaaS Elite</span>
+              <span className="font-black text-xl tracking-tight text-slate-900 dark:text-[#F5F8FC] leading-none">
+                TRAMPOS<span className="text-[#16C784]">.</span>
+              </span>
+              <span className="text-[10px] font-semibold text-slate-400 dark:text-[#8290A5] tracking-wider uppercase mt-1 leading-none">
+                Missão Cumprida
+              </span>
             </div>
-          </Link>
-        )}
-        {collapsed && (
-          <div className="h-12 w-12 mx-auto rounded-2xl bg-white dark:bg-zinc-900 flex items-center justify-center shadow-lg border border-zinc-100 dark:border-zinc-800">
-            <img src="/assets/images/logoSemNome.png" alt="Logo" className="h-7 w-7 object-contain" />
-          </div>
-        )}
+          )}
+        </Link>
       </div>
 
-      {/* Brand HUD Area */}
-      <div className={clsx(
-        "p-8 flex items-center mb-4 relative",
-        collapsed ? "justify-center" : "gap-4"
-      )}>
-        <div className="h-12 w-12 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-2xl shadow-emerald-500/20 shrink-0">
-          <Zap className="h-6 w-6 text-zinc-950 fill-zinc-950" />
-        </div>
-        {!collapsed && (
-          <div className="animate-in fade-in slide-in-from-left-4 duration-500">
-            <h2 className="text-xl font-black tracking-tighter uppercase leading-none text-zinc-900 dark:text-white">Missão</h2>
-            <p className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.3em] leading-none mt-1">Cumprida</p>
-          </div>
-        )}
-      </div>
-
-      {/* Navigation HUD */}
-      <div className="flex-1 px-4 space-y-10 overflow-y-auto no-scrollbar">
+      {/* Navegação */}
+      <div className="flex-1 px-3 py-5 space-y-6 overflow-y-auto no-scrollbar">
         <div>
-          <p className={clsx(
-            "mb-6 px-4 text-[10px] font-black text-zinc-500 dark:text-zinc-500 uppercase tracking-[0.25em] transition-opacity duration-300",
-            collapsed ? "opacity-0 h-0" : "opacity-100"
-          )}>
-            Main Menu
-          </p>
-          <nav className="space-y-1.5">
+          {!collapsed && (
+            <p className="mb-2.5 px-3 text-[10px] font-bold text-slate-400 dark:text-[#8290A5]/80 uppercase tracking-[0.18em]">
+              Menu Principal
+            </p>
+          )}
+          <nav className="space-y-1">
             {menuItems.map((item) => {
-              const active = pathname === item.href;
+              const active = pathname === item.href || (item.href !== '/painel' && pathname?.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   title={item.label}
                   className={clsx(
-                    "flex items-center rounded-2xl transition-all duration-300 group relative",
-                    collapsed ? "justify-center h-14 w-14 mx-auto" : "gap-4 px-5 py-3.5",
-                    active 
-                      ? "bg-emerald-500 text-zinc-950 shadow-2xl shadow-emerald-500/20" 
-                      : "text-zinc-500 hover:text-emerald-500 hover:bg-zinc-50 dark:hover:bg-white/5"
+                    'flex items-center rounded-xl transition-all duration-200 group',
+                    collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5',
+                    active
+                      ? 'bg-[#16C784] text-[#091321] shadow-[0_8px_20px_rgba(22,199,132,0.28)] font-bold'
+                      : 'text-slate-600 dark:text-[#8290A5] hover:text-slate-900 dark:hover:text-[#F5F8FC] hover:bg-slate-100/80 dark:hover:bg-white/[0.05] font-medium'
                   )}
                 >
-                  <item.icon className={clsx(
-                    "h-5 w-5 shrink-0 transition-transform group-hover:scale-110",
-                    active ? "text-zinc-950" : "text-zinc-500 group-hover:text-emerald-500"
-                  )} />
-                  {!collapsed && <span className="text-sm font-bold tracking-tight">{item.label}</span>}
-                  {active && !collapsed && (
-                    <div className="ml-auto h-1.5 w-1.5 rounded-full bg-zinc-950 animate-pulse"></div>
-                  )}
+                  <item.icon
+                    className={clsx(
+                      'h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-105',
+                      active ? 'text-[#091321]' : 'text-slate-400 dark:text-[#8290A5] group-hover:text-[#16C784]'
+                    )}
+                  />
+                  {!collapsed && <span className="text-sm tracking-tight">{item.label}</span>}
                 </Link>
               );
             })}
@@ -147,115 +133,107 @@ export function Sidebar() {
 
         {isAdmin && (
           <div>
-            <p className={clsx(
-              "mb-6 px-4 text-[10px] font-black text-red-500 uppercase tracking-[0.25em] transition-opacity duration-300",
-              collapsed ? "opacity-0 h-0" : "opacity-100"
-            )}>
-              Admin
-            </p>
-            <nav className="space-y-1.5">
+            {!collapsed && (
+              <p className="mb-2.5 px-3 text-[10px] font-bold text-amber-500/90 uppercase tracking-[0.18em]">
+                Administração
+              </p>
+            )}
+            <nav className="space-y-1">
+              <Link
+                href="/admin"
+                title="Painel Admin"
+                className={clsx(
+                  'flex items-center rounded-xl transition-all duration-200 group',
+                  collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5',
+                  pathname === '/admin'
+                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold'
+                    : 'text-slate-600 dark:text-[#8290A5] hover:text-amber-400 hover:bg-amber-500/10 font-medium'
+                )}
+              >
+                <ShieldCheck className="h-[18px] w-[18px] shrink-0" />
+                {!collapsed && <span className="text-sm tracking-tight">Painel Admin</span>}
+              </Link>
               <Link
                 href="/admin/kyc"
                 title="Gestão de KYC"
                 className={clsx(
-                  "flex items-center rounded-2xl transition-all duration-300 group relative",
-                  collapsed ? "justify-center h-14 w-14 mx-auto" : "gap-4 px-5 py-3.5",
-                  pathname === '/admin/kyc' 
-                    ? "bg-red-500 text-white shadow-xl" 
-                    : "text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                  'flex items-center rounded-xl transition-all duration-200 group',
+                  collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5',
+                  pathname === '/admin/kyc'
+                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold'
+                    : 'text-slate-600 dark:text-[#8290A5] hover:text-amber-400 hover:bg-amber-500/10 font-medium'
                 )}
               >
-                <ShieldAlert className={clsx(
-                  "h-5 w-5 shrink-0 transition-transform group-hover:scale-110",
-                  pathname === '/admin/kyc' ? "text-white" : "text-zinc-500 group-hover:text-red-500"
-                )} />
-                {!collapsed && <span className="text-sm font-bold tracking-tight">Gestão de KYC</span>}
+                <ShieldAlert className="h-[18px] w-[18px] shrink-0" />
+                {!collapsed && <span className="text-sm tracking-tight">Gestão de KYC</span>}
               </Link>
             </nav>
           </div>
         )}
 
         <div>
-          <p className={clsx(
-            "mb-6 px-4 text-[10px] font-black text-zinc-500 dark:text-zinc-500 uppercase tracking-[0.25em] transition-opacity duration-300",
-            collapsed ? "opacity-0 h-0" : "opacity-100"
-          )}>
-            Account
-          </p>
-          <nav className="space-y-1.5">
-            <Link
-              href="/perfil"
-              title="Meu Perfil"
-              className={clsx(
-                "flex items-center rounded-2xl transition-all duration-300 group",
-                collapsed ? "justify-center h-14 w-14 mx-auto" : "gap-4 px-5 py-3.5",
-                pathname === '/perfil' 
-                  ? "bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 shadow-xl" 
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-white/5"
-              )}
-            >
-              <User className={clsx(
-                "h-5 w-5 shrink-0 transition-transform group-hover:scale-110",
-                pathname === '/perfil' ? "text-white dark:text-zinc-950" : "text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-white"
-              )} />
-              {!collapsed && <span className="text-sm font-bold tracking-tight">Meu Perfil</span>}
-            </Link>
-            <Link
-              href="/configuracoes"
-              title="Configurações"
-              className={clsx(
-                "flex items-center rounded-2xl transition-all duration-300 group",
-                collapsed ? "justify-center h-14 w-14 mx-auto" : "gap-4 px-5 py-3.5",
-                pathname === '/configuracoes' 
-                  ? "bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 shadow-xl" 
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-white/5"
-              )}
-            >
-              <Settings className={clsx(
-                "h-5 w-5 shrink-0 transition-transform group-hover:scale-110",
-                pathname === '/configuracoes' ? "text-white dark:text-zinc-950" : "text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-white"
-              )} />
-              {!collapsed && <span className="text-sm font-bold tracking-tight">Configurações</span>}
-            </Link>
+          {!collapsed && (
+            <p className="mb-2.5 px-3 text-[10px] font-bold text-slate-400 dark:text-[#8290A5]/80 uppercase tracking-[0.18em]">
+              Conta
+            </p>
+          )}
+          <nav className="space-y-1">
+            {accountItems.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={item.label}
+                  className={clsx(
+                    'flex items-center rounded-xl transition-all duration-200 group',
+                    collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5',
+                    active
+                      ? 'bg-slate-900 dark:bg-white/[0.1] text-white font-bold'
+                      : 'text-slate-600 dark:text-[#8290A5] hover:text-slate-900 dark:hover:text-[#F5F8FC] hover:bg-slate-100/80 dark:hover:bg-white/[0.05] font-medium'
+                  )}
+                >
+                  <item.icon className="h-[18px] w-[18px] shrink-0" />
+                  {!collapsed && <span className="text-sm tracking-tight">{item.label}</span>}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       </div>
 
-      {/* Footer HUD Area */}
-      <div className="p-8 border-t border-zinc-100 dark:border-white/5 space-y-6">
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={clsx(
-            "w-full h-12 rounded-xl border border-zinc-200 dark:border-white/10 flex items-center justify-center text-zinc-500 hover:text-emerald-500 hover:border-emerald-500/50 transition-all group",
-            collapsed ? "px-0" : "px-4 gap-3"
-          )}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : (
-            <>
-              <div className="flex-1 h-[1px] bg-zinc-200 dark:bg-white/10" />
-              <span className="text-[10px] font-black uppercase tracking-widest group-hover:text-emerald-500 transition-colors">Recolher</span>
-              <div className="flex-1 h-[1px] bg-zinc-200 dark:bg-white/10" />
-            </>
-          )}
-        </button>
-
-        {!collapsed && (
-          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-white/5 border border-zinc-100 dark:border-white/5 flex items-center gap-4">
-             <div className="h-10 w-10 rounded-xl bg-emerald-500 flex items-center justify-center text-zinc-950 font-black text-xs">
-                {user?.nome?.[0] || 'U'}
-             </div>
-             <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">{user?.nome || 'Usuário'}</p>
-                <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-tight truncate">{user?.tipo || 'Membro'}</p>
-             </div>
-             <button
-               type="button"
-               onClick={handleLogout}
-               title="Sair da conta"
-               className="h-8 w-8 rounded-lg hover:bg-red-500/10 text-zinc-500 hover:text-red-500 transition-all flex items-center justify-center"
-             >
-                <LogOut className="h-4 w-4" />
-             </button>
+      {/* Rodapé com Perfil + Logout */}
+      <div className="p-3 border-t border-slate-100 dark:border-white/[0.06]">
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sair da conta"
+            className="mx-auto h-11 w-11 rounded-xl hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-colors flex items-center justify-center"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+          </button>
+        ) : (
+          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#101D30] border border-slate-200/60 dark:border-white/[0.06] flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-[#16C784]/15 border border-[#16C784]/30 flex items-center justify-center text-[#16C784] font-black text-xs shrink-0">
+              {user?.nome?.[0]?.toUpperCase() || 'U'}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-slate-900 dark:text-[#F5F8FC] truncate">
+                {user?.nome || 'Usuário'}
+              </p>
+              <p className="text-[10px] font-semibold text-slate-400 dark:text-[#8290A5] uppercase tracking-wider truncate">
+                {user?.tipo || 'Membro'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sair da conta"
+              className="h-8 w-8 rounded-lg hover:bg-red-500/15 text-slate-400 hover:text-red-400 transition-colors flex items-center justify-center shrink-0"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
         )}
       </div>

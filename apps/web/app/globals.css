@@ -4,33 +4,33 @@
    🎨 DESIGN TOKENS (padrão escalável)
 ================================ */
 :root {
-  /* Cores base */
-  --color-bg: 255 255 255;
-  --color-surface: 248 250 252;
-  --color-primary: 34 197 94;   /* Verde Trampos (#22C55E) */
-  --color-secondary: 249 115 22; /* Laranja Trampos (#F97316) */
-  --color-accent: 79 70 229;    /* Indigo para destaques secundários */
-  --color-text: 15 23 42;
+  /* Cores base (Light Mode) */
+  --color-bg: 245 248 252;
+  --color-surface: 255 255 255;
+  --color-primary: 22 199 132;   /* Emerald Green (#16C784) */
+  --color-secondary: 84 245 176; /* Neon Mint (#54F5B0) */
+  --color-accent: 16 29 48;      /* Midnight Blue (#101D30) */
+  --color-text: 9 19 33;
   --color-muted: 100 116 139;
   --color-border: 226 232 240;
 
   /* UI */
-  --radius: 12px;
-  --shadow: 0 10px 25px rgba(0,0,0,0.08);
+  --radius: 16px;
+  --shadow: 0 10px 25px rgba(9, 19, 33, 0.06);
 }
 
 /* ================================
-   🌙 DARK MODE PROFISSIONAL
+   🌙 DARK MODE FINTECH (Deep Navy)
 ================================ */
 .dark {
-  --color-bg: 9 9 11;
-  --color-surface: 24 24 27;
-  --color-primary: 16 185 129;
-  --color-secondary: 249 115 22;
-  --color-text: 250 250 250;
-  --color-muted: 161 161 170;
-  --color-border: 39 39 42;
-  --shadow: 0 10px 30px rgba(0,0,0,0.4);
+  --color-bg: 9 19 33;           /* Deep Navy (#091321) */
+  --color-surface: 16 29 48;     /* Midnight Blue (#101D30) */
+  --color-primary: 22 199 132;   /* Emerald Green (#16C784) */
+  --color-secondary: 84 245 176; /* Neon Mint (#54F5B0) */
+  --color-text: 245 248 252;     /* Soft White (#F5F8FC) */
+  --color-muted: 130 144 165;    /* Slate (#8290A5) */
+  --color-border: 30 48 74;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
 }
 
 /* ================================
@@ -104,26 +104,26 @@ body {
 
 /* Mesh Gradient Dinâmico */
 .mesh-gradient {
-  background-color: #09090b;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(249, 115, 22, 0.1) 0px, transparent 50%),
-    radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+  background-color: #091321;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(22, 199, 132, 0.14) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(84, 245, 176, 0.08) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(16, 29, 48, 0.4) 0px, transparent 50%);
 }
 
 /* Brilho Interno (Bevel Effect) */
 .inner-glow {
-  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
 }
 
 .dark .inner-glow {
-  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Efeito de Vidro Sênior */
 .glass-senior {
-  background: rgba(var(--color-surface), 0.6);
-  backdrop-filter: blur(24px) saturate(180%);
+  background: rgba(var(--color-surface), 0.72);
+  backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -136,11 +136,6 @@ body {
 
 .animate-float {
   animation: float 6s ease-in-out infinite;
-}
-
-/* Transições Suaves Globais */
-* {
-  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Ocultar Scrollbar mantendo funcionalidade */

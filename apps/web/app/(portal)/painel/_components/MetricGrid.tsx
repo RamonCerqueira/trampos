@@ -1,6 +1,6 @@
 'use client';
 
-import { TrendingUp, Clock, Star, CheckCircle2, LucideIcon } from 'lucide-react';
+import { TrendingUp, Clock, Star, CheckCircle2 } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface MetricData {
@@ -16,57 +16,64 @@ interface Props {
 
 export function MetricGrid({ data }: Props) {
   const metrics = [
-    { 
-      label: 'Ganhos Acumulados', 
-      value: `R$ ${data.ganhosMensais}`, 
-      trend: 'Histórico Total', 
-      icon: TrendingUp, 
-      color: 'emerald' as const 
+    {
+      label: 'Volume Movimentado',
+      value: `R$ ${data.ganhosMensais}`,
+      trend: 'Concluídas',
+      icon: TrendingUp,
+      color: 'emerald' as const,
     },
-    { 
-      label: 'Operações Ativas', 
-      value: data.emExecucao.toString(), 
-      trend: 'No Radar', 
-      icon: Clock, 
-      color: 'amber' as const 
+    {
+      label: 'Operações Ativas',
+      value: data.emExecucao.toString(),
+      trend: 'Em andamento',
+      icon: Clock,
+      color: 'amber' as const,
     },
-    { 
-      label: 'Reputação Global', 
-      value: data.reputacao, 
-      trend: 'Score Elite', 
-      icon: Star, 
-      color: 'blue' as const 
+    {
+      label: 'Reputação',
+      value: `${data.reputacao}/5`,
+      trend: 'Avaliação média',
+      icon: Star,
+      color: 'sky' as const,
     },
-    { 
-      label: 'Taxa de Entrega', 
-      value: data.taxaExito, 
-      trend: 'SLA Cumprido', 
-      icon: CheckCircle2, 
-      color: 'emerald' as const 
+    {
+      label: 'Taxa de Conclusão',
+      value: data.taxaExito,
+      trend: 'Histórico',
+      icon: CheckCircle2,
+      color: 'emerald' as const,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
       {metrics.map((m, i) => (
-        <div key={i} className="group relative p-8 bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-900 rounded-[2.5rem] hover:border-emerald-500/30 transition-all hover:shadow-2xl hover:shadow-emerald-500/5">
-          <div className="flex items-center justify-between mb-6">
-            <div className={clsx(
-              "h-12 w-12 rounded-2xl flex items-center justify-center shadow-inner transition-transform group-hover:scale-110",
-              m.color === 'emerald' && "bg-emerald-500/10 text-emerald-500",
-              m.color === 'blue' && "bg-blue-500/10 text-blue-500",
-              m.color === 'amber' && "bg-amber-500/10 text-amber-500"
-            )}>
-              <m.icon className="h-6 w-6" />
+        <div
+          key={i}
+          className="group p-6 bg-white dark:bg-[#101D30]/85 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl hover:border-[#16C784]/40 transition-all shadow-sm dark:shadow-lg dark:shadow-black/20"
+        >
+          <div className="flex items-center justify-between mb-5">
+            <div
+              className={clsx(
+                'h-11 w-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105',
+                m.color === 'emerald' && 'bg-[#16C784]/12 text-[#16C784]',
+                m.color === 'sky' && 'bg-sky-500/12 text-sky-400',
+                m.color === 'amber' && 'bg-amber-500/12 text-amber-400'
+              )}
+            >
+              <m.icon className="h-5 w-5" />
             </div>
-            <span className="text-[9px] font-black px-3 py-1 rounded-full bg-zinc-50 dark:bg-zinc-900 text-zinc-500 uppercase tracking-widest border border-zinc-100 dark:border-zinc-800">
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-[#8290A5] border border-slate-200/60 dark:border-white/[0.06]">
               {m.trend}
             </span>
           </div>
-          
+
           <div className="space-y-1">
-            <p className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">{m.label}</p>
-            <p className="text-3xl font-black text-zinc-900 dark:text-white tracking-tighter">{m.value}</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-[#8290A5]">{m.label}</p>
+            <p className="text-2xl md:text-3xl font-black text-slate-900 dark:text-[#F5F8FC] tracking-tight tabular-nums">
+              {m.value}
+            </p>
           </div>
         </div>
       ))}
