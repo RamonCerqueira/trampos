@@ -4,7 +4,8 @@ import { obterUsuarioAutenticado, exigirTipo } from '@/middlewares/autenticacao'
 import { clientePrisma } from '@/infraestrutura/bancoDeDados/clientePrisma';
 import { publicarEvento } from '@/eventos/barramentoEventos';
 import { EVENTOS } from '@/eventos/nomesEventos';
-import { calcularRepasseMissao } from '@/modulos/missoes/dominio/calcularComissao';
+import { obterConfiguracaoSistema } from '@/infraestrutura/configuracoes/obterConfiguracaoSistema';
+import { round2 } from '@/modulos/missoes/dominio/calcularPrecificacaoMissao';
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const usuario = obterUsuarioAutenticado(req);
     exigirTipo(usuario, ['CLIENTE', 'ADMIN']);
     const { id } = await ctx.params;
+    const config = await obterConfiguracaoSistema();
 
     const resultado = await clientePrisma.$transaction(async (tx) => {
       const missao = await tx.missao.findUnique({
@@ -19,13 +21,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
         include: { pagamento: true },
       });
       if (!missao) throw new Error('Missão não encontrada.');
-      
-      // Validação de permissão
+
       if (usuario.tipo !== 'ADMIN' && missao.clienteId !== usuario.sub) {
         throw new Error('Apenas o cliente que criou a missão pode liberar o pagamento.');
       }
 
-      // Validação de status
       if (missao.status !== 'AGUARDANDO_APROVACAO') {
         throw new Error('O pagamento só pode ser liberado se a missão estiver aguardando aprovação.');
       }
@@ -33,86 +33,107 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       if (!missao.executorId) throw new Error('Missão sem executor atribuído.');
       if (missao.pagamento?.status === 'PAGO') throw new Error('Esta missão já foi paga.');
 
-      // 3. Buscar Executor para verificar status KYC e aplicar Bônus Elite
-      const executor = await tx.usuario.findUnique({ where: { id: missao.executorId! } });
+      const executor = await tx.usuario.findUnique({ where: { id: missao.executorId } });
       if (!executor) throw new Error('Executor não encontrado.');
 
-      // Cálculo de Comissão com Bônus Elite (Regra de Excelência)
-      const { taxaPlataforma, valorLiquido } = calcularRepasseMissao(missao.valor, executor.verificado);
+      // Regra dinâmica do /admin (calculada internamente, sem expor fórmula aos usuários)
+      const percComissao = executor.verificado
+        ? config.comissaoElitePercent
+        : config.comissaoPadraoPercent;
+      const taxaPlataforma = round2(missao.valor * (percComissao / 100));
+      const repasseEntrega = round2(missao.valorEntregaExecutor || 0);
+      const margemEntrega = round2(missao.taxaEntregaPlataforma || 0);
+      const receitaUrgente = missao.urgente ? round2(config.taxaDestaqueUrgente) : 0;
+      const valorLiquido = round2(missao.valor - taxaPlataforma + repasseEntrega);
+      const receitaTotalSistema = round2(taxaPlataforma + margemEntrega + receitaUrgente);
 
-      // Localizar carteira do executor
       const carteiraExecutor = await tx.carteiraUsuario.upsert({
-        where: { usuarioId: missao.executorId! },
+        where: { usuarioId: missao.executorId },
         update: {},
-        create: { usuarioId: missao.executorId!, saldo: 0 },
+        create: { usuarioId: missao.executorId, saldo: 0 },
       });
 
-      // Transferir fundos: Executor recebe o valor LÍQUIDO (maior se for verificado)
       await tx.carteiraUsuario.update({
         where: { id: carteiraExecutor.id },
         data: { saldo: { increment: valorLiquido } },
       });
 
-      // Criar registro de transação para o executor
+      // Descrição limpa sem expor percentuais ou margem interna da plataforma
+      const descricaoExtrato =
+        repasseEntrega > 0
+          ? `Recebimento da missão (recompensa + entrega): ${missao.titulo}`
+          : `Recebimento da missão: ${missao.titulo}`;
+
       await tx.transacaoCarteira.create({
         data: {
           carteiraId: carteiraExecutor.id,
           valor: valorLiquido,
           tipo: 'RECEBIMENTO_MISSAO',
-          descricao: `Recebimento da missão: ${missao.titulo} (${executor.verificado ? 'BÔNUS ELITE ATIVO: 5% de taxa' : 'Dedução de 10% taxa padrão'})`,
+          descricao: descricaoExtrato,
         },
       });
 
-      // Finalizar missão e pagamento
       await tx.missao.update({
         where: { id },
-        data: { 
+        data: {
           status: 'CONCLUIDA',
           historico: {
             create: {
               statusAnterior: 'AGUARDANDO_APROVACAO',
               statusNovo: 'CONCLUIDA',
-              observacao: `Pagamento liberado. Comissão: R$ ${taxaPlataforma.toFixed(2)}`,
-            }
-          }
-        }
+              observacao: 'Pagamento liberado após aprovação da missão.',
+            },
+          },
+        },
       });
 
       const pagamento = await tx.pagamento.upsert({
         where: { missaoId: missao.id },
-        update: { 
-          status: 'PAGO', 
-          metodo: 'SALDO',
+        update: {
+          status: 'PAGO',
+          metodo: 'ESCROW',
           taxaPlataforma,
-          valorLiquido
-        },
-        create: { 
-          missaoId: missao.id, 
-          valor: missao.valor, 
-          taxaPlataforma,
+          margemEntrega,
+          receitaTotalSistema,
           valorLiquido,
-          status: 'PAGO', 
-          metodo: 'SALDO' 
+        },
+        create: {
+          missaoId: missao.id,
+          valor: missao.valor,
+          taxaPlataforma,
+          margemEntrega,
+          receitaTotalSistema,
+          valorLiquido,
+          status: 'PAGO',
+          metodo: 'ESCROW',
         },
       });
 
-      return { sucesso: true, pagamentoId: pagamento.id, valorLiquido };
+      return {
+        sucesso: true,
+        pagamentoId: pagamento.id,
+        valorLiquido,
+        executorId: missao.executorId,
+        valor: missao.valor,
+      };
     });
 
     await publicarEvento({
       nome: EVENTOS.pagamentoLiberado,
       ocorridoEm: new Date(),
-      dados: { 
-        missaoId: id, 
-        clienteId: usuario.sub, 
-        executorId: (await clientePrisma.missao.findUnique({ where: { id } }))?.executorId,
-        valor: (await clientePrisma.missao.findUnique({ where: { id } }))?.valor
+      dados: {
+        missaoId: id,
+        clienteId: usuario.sub,
+        executorId: resultado.executorId,
+        valor: resultado.valor,
       },
     });
 
-    return NextResponse.json(resultado, { status: 200 });
+    return NextResponse.json(
+      { sucesso: true, pagamentoId: resultado.pagamentoId, valorLiquido: resultado.valorLiquido },
+      { status: 200 }
+    );
   } catch (err: any) {
     return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
   }
 }
-
