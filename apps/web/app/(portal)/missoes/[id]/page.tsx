@@ -398,13 +398,77 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
               checkinLoading={checkinLoading}
               heightClass="h-[380px]"
             />
-            <div className="p-5 bg-white dark:bg-[#101D30]/85 rounded-2xl border border-slate-200/80 dark:border-white/[0.07]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-[#8290A5]">
-                Instruções da Missão
-              </p>
-              <p className="text-sm font-medium text-slate-800 dark:text-[#F5F8FC] mt-1 leading-relaxed">
-                {missao.descricao || 'Sem instruções adicionais.'}
-              </p>
+            <div className="p-5 bg-white dark:bg-[#101D30]/85 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-1 rounded-lg bg-[#16C784]/15 text-[#16C784] text-[10px] font-bold uppercase tracking-wider">
+                  {missao.tipoOperacao === 'LEVA_E_TRAZ'
+                    ? 'Busca e Entrega'
+                    : missao.tipoOperacao === 'COMPRA'
+                      ? 'Compras e Entrega'
+                      : 'Serviço no Local'}
+                </span>
+                {missao.porteItem && (
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-[#C5D0DF] text-[10px] font-bold uppercase">
+                    Porte: {missao.porteItem}
+                  </span>
+                )}
+                {missao.lojaPreferida && (
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-500/12 text-sky-400 text-[10px] font-bold">
+                    Loja: {missao.lojaPreferida}
+                  </span>
+                )}
+                {typeof missao.valorEstimadoItens === 'number' && missao.valorEstimadoItens > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-500/12 text-amber-400 text-[10px] font-bold">
+                    Orçamento produtos: R$ {missao.valorEstimadoItens.toFixed(2).replace('.', ',')}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-[#8290A5]">
+                  Instruções da Missão
+                </p>
+                <p className="text-sm font-medium text-slate-800 dark:text-[#F5F8FC] mt-1 leading-relaxed">
+                  {missao.descricao || 'Sem instruções adicionais.'}
+                </p>
+              </div>
+
+              {missao.origemEndereco && (
+                <div className="p-3.5 rounded-xl bg-sky-500/[0.07] border border-sky-500/25 text-xs space-y-1">
+                  <p className="font-bold text-sky-400 uppercase tracking-wider text-[10px]">
+                    Ponto A — Retirada
+                  </p>
+                  <p className="text-slate-800 dark:text-[#F5F8FC] font-medium">{missao.origemEndereco}</p>
+                  {(missao.contatoColetaNome || missao.contatoColetaTel) && (isAssigned || isOwner) && (
+                    <p className="text-slate-500 dark:text-[#8290A5]">
+                      Contato: {missao.contatoColetaNome || '—'} {missao.contatoColetaTel ? `• ${missao.contatoColetaTel}` : ''}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {Array.isArray(missao.itensLista) && missao.itensLista.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#16C784]">
+                    Lista de Itens ({missao.itensLista.length})
+                  </p>
+                  <ul className="space-y-1.5">
+                    {missao.itensLista.map((item: any, idx: number) => (
+                      <li
+                        key={item.id || idx}
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#091321]/60 border border-slate-200/60 dark:border-white/[0.06] text-xs"
+                      >
+                        <span className="font-semibold text-slate-800 dark:text-[#F5F8FC]">
+                          {item.nome}
+                        </span>
+                        {item.qtd && (
+                          <span className="text-[#16C784] font-bold shrink-0">{item.qtd}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
 

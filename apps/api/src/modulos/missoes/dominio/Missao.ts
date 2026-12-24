@@ -1,6 +1,14 @@
 import { Entity } from '@/shared/core/Entity';
 
 export type StatusMissao = 'ABERTA' | 'ACEITA' | 'EM_EXECUCAO' | 'AGUARDANDO_APROVACAO' | 'CONCLUIDA' | 'CANCELADA';
+export type TipoOperacaoMissao = 'LOCAL' | 'LEVA_E_TRAZ' | 'COMPRA';
+
+export interface ItemListaMissao {
+  id: string;
+  nome: string;
+  qtd?: string;
+  concluido?: boolean;
+}
 
 export interface MissaoProps {
   titulo: string;
@@ -17,6 +25,13 @@ export interface MissaoProps {
   origemLongitude?: number | null;
   origemEndereco?: string | null;
   distanciaEstimadaKm?: number | null;
+  tipoOperacao?: TipoOperacaoMissao;
+  valorEstimadoItens?: number | null;
+  itensLista?: ItemListaMissao[] | null;
+  porteItem?: string | null;
+  contatoColetaNome?: string | null;
+  contatoColetaTel?: string | null;
+  lojaPreferida?: string | null;
   endereco?: string | null;
   numero?: string | null;
   complemento?: string | null;

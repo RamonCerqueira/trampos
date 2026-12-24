@@ -163,6 +163,8 @@ export async function GET(req: NextRequest) {
         origemLongitude: m.origemLongitude ?? null,
         origemEndereco: m.origemEndereco ?? null,
         distanciaEstimadaKm: m.distanciaEstimadaKm ?? null,
+        tipoOperacao: m.tipoOperacao ?? 'LOCAL',
+        valorEstimadoItens: m.valorEstimadoItens ?? null,
         distanciaKm: dist,
         localizacaoAproximada: m.status === 'ABERTA',
         endereco: m.endereco,

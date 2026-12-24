@@ -151,6 +151,13 @@ model Missao {
   origemEndereco      String?
   chegadaExecutorEm   DateTime?
   distanciaEstimadaKm Float?
+  tipoOperacao        TipoOperacaoMissao @default(LOCAL)
+  valorEstimadoItens  Float?
+  itensLista          Json?
+  porteItem           String?
+  contatoColetaNome   String?
+  contatoColetaTel    String?
+  lojaPreferida       String?
   endereco            String?
   numero       String?
   complemento  String?
@@ -299,6 +306,12 @@ enum StatusMissao {
   EM_DISPUTA
   CONCLUIDA
   CANCELADA
+}
+
+enum TipoOperacaoMissao {
+  LOCAL
+  LEVA_E_TRAZ
+  COMPRA
 }
 
 enum VerificacaoStatus {
