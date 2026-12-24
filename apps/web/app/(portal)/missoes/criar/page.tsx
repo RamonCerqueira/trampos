@@ -1108,7 +1108,7 @@ export default function CriarMissaoPage() {
       <AddBalanceModal
         isOpen={showPixModal}
         onClose={() => setShowPixModal(false)}
-        suggestedAmount={pixFaltante}
+        initialAmount={pixFaltante}
         onSuccess={() => {
           setShowPixModal(false);
           apiFetch<{ saldo: number }>('/api/carteira/saldo')
