@@ -115,7 +115,7 @@ function ChatContent() {
 
   const getOutroParticipante = (chat: any) => {
     if (!chat) return { nome: 'Contato' };
-    return chat.clienteId === user?.id ? chat.executor || { nome: 'Executor' } : chat.cliente || { nome: 'Cliente' };
+    return chat.clienteId === user?.id ? chat.executor || { nome: 'Agente' } : chat.cliente || { nome: 'Cliente' };
   };
 
   const chatsFiltrados = chats.filter((c) => {

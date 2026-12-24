@@ -175,7 +175,7 @@ export function MissionTrackingMap({
             {chegadaConfirmadaEm ? (
               <>
                 <CheckCircle2 className="h-4 w-4 text-[#16C784]" />
-                <span className="font-bold text-[#54F5B0]">Executor chegou ao local</span>
+                <span className="font-bold text-[#54F5B0]">Agente chegou ao local</span>
               </>
             ) : rota ? (
               <>

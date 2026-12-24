@@ -98,7 +98,7 @@ export function StorytellingSection({ sectionRef, activeScene }: StorytellingSec
                   </h2>
                   <p className="text-sm text-[#9AA8BD] leading-relaxed">
                     A cada esquina da cidade, demandas reais se conectam instantaneamente a
-                    executores disponíveis por proximidade.
+                    agentes disponíveis por proximidade.
                   </p>
                 </motion.div>
               )}

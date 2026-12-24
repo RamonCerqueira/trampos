@@ -6,7 +6,7 @@ const outfit = Outfit({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Trampos | Ganhe Dinheiro ou Poste Missões Locais 🎯',
-  description: 'A plataforma definitiva para encontrar ajuda rápida ou fazer bicos perto de você. Pagamento seguro, geolocalização e executores verificados.',
+  description: 'A plataforma definitiva para encontrar ajuda rápida ou fazer missões perto de você. Pagamento seguro, geolocalização e agentes verificados.',
   keywords: ['bicos', 'serviços locais', 'ganhar dinheiro', 'entregas', 'reparos', 'ajuda doméstica', 'geolocalização'],
 };
 

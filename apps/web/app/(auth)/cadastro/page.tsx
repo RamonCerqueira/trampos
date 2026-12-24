@@ -141,7 +141,7 @@ export default function CadastroPage() {
             <Feature
               icon={UserCircle}
               title="Programa Elite (5%)"
-              description="Executores verificados via KYC pagam metade da taxa padrão."
+              description="Agentes verificados via KYC pagam metade da taxa padrão."
             />
           </div>
         </div>
@@ -230,7 +230,7 @@ export default function CadastroPage() {
                     <Briefcase className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="font-bold text-xs uppercase tracking-wider">Sou Executor</p>
+                    <p className="font-bold text-xs uppercase tracking-wider">Sou Agente</p>
                     <p className="text-[11px] text-[#8290A5]">Quero realizar</p>
                   </div>
                 </button>

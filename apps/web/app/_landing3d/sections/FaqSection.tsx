@@ -12,7 +12,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Como funciona a proteção do pagamento (Escrow)?',
     answer:
-      'Ao publicar uma missão, o valor definido fica reservado na carteira da plataforma antes da execução. O pagamento só é liberado ao executor após a aprovação do cliente ou após 48 horas do envio das provas sem contestação.',
+      'Ao publicar uma missão, o valor definido fica reservado na carteira da plataforma antes da execução. O pagamento só é liberado ao agente após a aprovação do cliente ou após 48 horas do envio das provas sem contestação.',
   },
   {
     question: 'E se houver algum problema ou desacordo na entrega?',
@@ -22,7 +22,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Quais são as taxas da plataforma?',
     answer:
-      'Não há mensalidade para criar conta. Sobre missões concluídas, aplica-se comissão padrão de 10% — ou 5% para executores elegíveis com verificação KYC aprovada (Programa Elite). O destaque opcional para missões urgentes custa R$ 4,90.',
+      'Não há mensalidade para criar conta. Sobre missões concluídas, aplica-se comissão padrão de 10% — ou 5% para agentes elegíveis com verificação KYC aprovada (Programa Elite). O destaque opcional para missões urgentes custa R$ 4,90.',
   },
   {
     question: 'Como funcionam os depósitos e saques via PIX?',

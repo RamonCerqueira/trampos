@@ -136,7 +136,7 @@ export default function AdminPage() {
               : 'Estornado ao cliente manualmente pela administração.',
         }),
       });
-      aviso('ok', decisao === 'LIBERAR_EXECUTOR' ? 'Pagamento liberado ao executor.' : 'Valor estornado ao cliente.');
+      aviso('ok', decisao === 'LIBERAR_EXECUTOR' ? 'Pagamento liberado ao agente.' : 'Valor estornado ao cliente.');
       await carregarTudo();
     } catch (err: any) {
       aviso('erro', err?.message ?? 'Não foi possível resolver a missão.');
@@ -295,7 +295,7 @@ export default function AdminPage() {
                 <AlertTriangle className="h-5 w-5 shrink-0" />
                 <div>
                   <p className="text-sm font-bold">{disputasAbertas} disputa(s) aguardando mediação</p>
-                  <p className="text-xs opacity-80">Analise as provas GPS e decida entre liberar ao executor ou estornar.</p>
+                  <p className="text-xs opacity-80">Analise as provas GPS e decida entre liberar ao agente ou estornar.</p>
                 </div>
               </div>
               <button
@@ -408,7 +408,7 @@ export default function AdminPage() {
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={simElite} onChange={(e) => setSimElite(e.target.checked)} className="accent-[#16C784]" />
-                Executor Elite ({config.comissaoElitePercent}%)
+                Agente Elite ({config.comissaoElitePercent}%)
               </label>
             </div>
 
@@ -430,7 +430,7 @@ export default function AdminPage() {
                 <span className="font-black text-white tabular-nums">R$ {simTotalCliente.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[#8290A5]">Executor recebe:</span>
+                <span className="text-[#8290A5]">Agente recebe:</span>
                 <span className="font-bold text-sky-400 tabular-nums">R$ {simRecebeExecutor.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-base pt-2 border-t border-[#16C784]/30">
@@ -480,7 +480,7 @@ export default function AdminPage() {
                         {m.tipoOperacao}
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        Cliente: {m.cliente?.nome} • Executor: {m.executor?.nome || '—'}
+                        Cliente: {m.cliente?.nome} • Agente: {m.executor?.nome || '—'}
                       </span>
                     </div>
                     <p className="text-sm font-bold text-slate-900 dark:text-[#F5F8FC] truncate">{m.titulo}</p>
@@ -504,7 +504,7 @@ export default function AdminPage() {
                             onClick={() => resolverDisputa(m.id, 'LIBERAR_EXECUTOR')}
                             className="h-9 px-3 rounded-xl bg-[#16C784] text-[#091321] text-xs font-bold"
                           >
-                            Liberar Executor
+                            Liberar Agente
                           </button>
                         )}
                         <button

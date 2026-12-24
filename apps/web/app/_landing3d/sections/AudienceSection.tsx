@@ -86,7 +86,7 @@ export function AudienceSection() {
             href="/cadastro"
             className="inline-flex items-center gap-2 text-sm font-bold text-[#54F5B0] hover:gap-3 transition-all"
           >
-            Criar conta de executor <ArrowRight className="h-4 w-4" />
+            Criar conta de agente <ArrowRight className="h-4 w-4" />
           </Link>
         </motion.div>
       </div>

@@ -461,7 +461,7 @@ export default function CriarMissaoPage() {
             Missão Publicada!
           </h1>
           <p className="text-sm text-slate-500 dark:text-[#8290A5]">
-            Sua missão já está no mapa em tempo real e os executores próximos foram notificados.
+            Sua missão já está no mapa em tempo real e os agentes próximos foram notificados.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -762,7 +762,7 @@ export default function CriarMissaoPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-600 dark:text-[#8290A5]">
-                Instruções para o executor
+                Instruções para o agente
               </label>
               <textarea
                 rows={3}
@@ -1045,7 +1045,7 @@ export default function CriarMissaoPage() {
             </div>
             <p className="text-[11px] text-slate-500 dark:text-[#8290A5] inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-[#16C784]" />
-              Telefone e número exato da porta só são revelados após o executor aceitar a missão.
+              Telefone e número exato da porta só são revelados após o agente aceitar a missão.
             </p>
           </div>
         </div>

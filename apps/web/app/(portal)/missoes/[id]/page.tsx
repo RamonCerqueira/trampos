@@ -119,7 +119,7 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
     const onCheckin = (dados: { missaoId: string; chegadaExecutorEm: string }) => {
       if (dados.missaoId === missao.id) {
         setChegadaEm(dados.chegadaExecutorEm);
-        setSucesso('Executor confirmou chegada ao local via GPS!');
+        setSucesso('Agente confirmou chegada ao local via GPS!');
       }
     };
 

@@ -29,7 +29,7 @@ const STEPS: StepItem[] = [
     number: '03',
     title: 'Execute e envie provas',
     description:
-      'O executor aceita, alinha detalhes no chat em tempo real e envia foto, vídeo ou documento comprovando a entrega.',
+      'O agente aceita, alinha detalhes no chat em tempo real e envia foto, vídeo ou documento comprovando a entrega.',
     icon: Camera,
   },
   {

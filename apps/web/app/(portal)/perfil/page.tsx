@@ -389,7 +389,7 @@ export default function PerfilPage() {
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-[#F5F8FC]">Dados Pessoais</h2>
               <p className="text-xs text-slate-500 dark:text-[#8290A5] mt-0.5">
-                Essas informações ajudam a gerar confiança com clientes e executores.
+                Essas informações ajudam a gerar confiança com clientes e agentes.
               </p>
             </div>
 

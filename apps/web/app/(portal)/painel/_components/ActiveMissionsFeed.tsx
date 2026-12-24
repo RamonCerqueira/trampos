@@ -136,7 +136,7 @@ export function ActiveMissionsFeed({ missions, userType }: Props) {
               <p className="text-xs text-slate-500 dark:text-[#8290A5] max-w-sm mx-auto">
                 {userType === 'EXECUTOR'
                   ? 'Explore o radar de oportunidades para aceitar sua próxima missão.'
-                  : 'Publique uma missão com pagamento protegido em Escrow para encontrar um executor.'}
+                  : 'Publique uma missão com pagamento protegido em Escrow para encontrar um agente.'}
               </p>
             </div>
             <div className="pt-2">

@@ -22,7 +22,7 @@ export function EliteSection() {
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#16C784]/15 border border-[#16C784]/35 text-[#54F5B0] text-xs font-bold uppercase tracking-widest">
               <Award className="h-4 w-4" />
-              Programa Executor Elite
+              Programa Agente Elite
             </div>
 
             <h2 className="text-3xl sm:text-5xl font-black text-[#F5F8FC] tracking-tight leading-tight">
@@ -31,14 +31,14 @@ export function EliteSection() {
             </h2>
 
             <p className="text-sm sm:text-base text-[#8290A5] leading-relaxed">
-              Executores elegíveis que concluem a verificação KYC (documento + selfie) têm a taxa
+              Agentes elegíveis que concluem a verificação KYC (documento + selfie) têm a taxa
               padrão de 10% reduzida pela metade (5%), ganham selo de confiança no perfil e
               desbloqueiam saques PIX acima do limite inicial de R$ 200,00 por operação.
             </p>
 
             <div className="space-y-3 pt-2">
               {[
-                'Comissão de 5% em vez de 10% para executores verificados',
+                'Comissão de 5% em vez de 10% para agentes verificados',
                 'Selo visual de identidade verificada no perfil',
                 'Saques PIX sem limite por operação após aprovação KYC',
               ].map((item) => (
@@ -54,7 +54,7 @@ export function EliteSection() {
                 href="/cadastro"
                 className="inline-flex items-center gap-2.5 px-7 py-4 rounded-2xl bg-[#16C784] text-[#091321] font-bold text-sm hover:bg-[#54F5B0] transition-colors"
               >
-                Quero ser Executor Elite
+                Quero ser Agente Elite
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -96,7 +96,7 @@ export function EliteSection() {
                     : 'text-[#8290A5] hover:text-[#F5F8FC]'
                 }`}
               >
-                Executor Elite (5%)
+                Agente Elite (5%)
               </button>
             </div>
 
