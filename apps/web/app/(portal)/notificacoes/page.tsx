@@ -110,15 +110,15 @@ export default function NotificacoesPage() {
           router.push('/chat');
           break;
         case 'PAGAMENTO':
+        case 'WALLET':
           router.push('/carteira');
+          break;
+        case 'REVIEW':
+          router.push('/perfil');
           break;
         default:
           router.push('/painel');
           break;
-        case 'CHAT': router.push('/chat'); break;
-        case 'WALLET': router.push('/carteira'); break;
-        case 'REVIEW': router.push('/perfil'); break;
-        default: break;
       }
       
       loadNotifications();
