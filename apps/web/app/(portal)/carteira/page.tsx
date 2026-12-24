@@ -382,6 +382,7 @@ export default function CarteiraPage() {
         isOpen={showWithdrawModal}
         onClose={() => setShowWithdrawModal(false)}
         balance={balance}
+        isVerified={Boolean(user?.verificado)}
         pixKey={pixKey}
         setPixKey={setPixKey}
         amount={withdrawAmount}
