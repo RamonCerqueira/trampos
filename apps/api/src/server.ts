@@ -23,12 +23,23 @@ app.prepare().then(() => {
 
   // Middlewares
   const cors = require('cors');
+  const allowedOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   server.use(cors({
     origin: (origin: string | undefined, callback: any) => {
-      // Permitir localhost, IPs locais e requests sem origin (como mobile apps)
-      if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1') || origin.match(/^http:\/\/192\.168\./)) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
+        origin.match(/^http:\/\/192\.168\./)
+      ) {
         callback(null, true);
       } else {
+        logger.warn('Origem bloqueada pelo CORS', { origin, allowedOrigins });
         callback(new Error('Not allowed by CORS'));
       }
     },

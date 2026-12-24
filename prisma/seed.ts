@@ -34,6 +34,7 @@ async function main() {
     create: {
       nome: 'Administrador',
       email: 'admin@missao.com',
+      cpf: '00000000001',
       senha: senhaPadrao,
       telefone: '11999990000',
       tipo: TipoUsuario.ADMIN,
@@ -50,6 +51,7 @@ async function main() {
     create: {
       nome: 'Cliente Teste',
       email: 'cliente@missao.com',
+      cpf: '00000000002',
       senha: senhaPadrao,
       telefone: '11999990001',
       tipo: TipoUsuario.CLIENTE,
@@ -66,6 +68,7 @@ async function main() {
     create: {
       nome: 'Executor Teste',
       email: 'executor@missao.com',
+      cpf: '00000000003',
       senha: senhaPadrao,
       telefone: '11999990002',
       tipo: TipoUsuario.EXECUTOR,
