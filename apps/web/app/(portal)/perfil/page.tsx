@@ -55,8 +55,10 @@ export default function PerfilPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [cepLoading, setCepLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const ultimoCepBuscadoRef = useRef<string>('');
 
   const [form, setForm] = useState({
     nome: '',
@@ -98,6 +100,62 @@ export default function PerfilPage() {
       active = false;
     };
   }, []);
+
+  const buscarCep = async (cepLimpo: string) => {
+    if (cepLimpo.length !== 8 || ultimoCepBuscadoRef.current === cepLimpo) return;
+    ultimoCepBuscadoRef.current = cepLimpo;
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+      const data = await res.json();
+      if (data?.erro) {
+        mostrarFeedback('erro', 'CEP não encontrado. Verifique os dígitos.');
+        return;
+      }
+      const enderecoFormatado = [data.logradouro, data.bairro].filter(Boolean).join(', ');
+      setForm((prev) => ({
+        ...prev,
+        endereco: enderecoFormatado || prev.endereco,
+        cidade: data.localidade || prev.cidade,
+        estado: data.uf || prev.estado,
+      }));
+      // Geocodifica automaticamente para atualizar o mapa/GPS base
+      const consulta = `${data.logradouro || ''}, ${data.bairro || ''}, ${data.localidade}, ${data.uf}, Brasil`;
+      apiFetch<Array<{ latitude: number; longitude: number }>>(
+        `/api/geo/geocode?q=${encodeURIComponent(consulta)}`
+      )
+        .then((geo) => {
+          if (Array.isArray(geo) && geo[0]) {
+            apiFetch('/api/usuarios/localizacao', {
+              method: 'PATCH',
+              body: JSON.stringify({
+                latitude: geo[0].latitude,
+                longitude: geo[0].longitude,
+                raioTrabalhoKm: form.raioTrabalhoKm,
+                modoTransporte: form.modoTransporte,
+              }),
+            }).catch(() => {});
+          }
+        })
+        .catch(() => {});
+      mostrarFeedback('ok', 'Endereço preenchido automaticamente pelo CEP.');
+    } catch {
+      mostrarFeedback('erro', 'Não foi possível consultar o CEP agora.');
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
+  const handleCepChange = (valor: string) => {
+    const digits = valor.replace(/\D/g, '').slice(0, 8);
+    const mascarado = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    setForm((prev) => ({ ...prev, cep: mascarado }));
+    if (digits.length === 8) {
+      buscarCep(digits);
+    } else {
+      ultimoCepBuscadoRef.current = '';
+    }
+  };
 
   const mostrarFeedback = (tipo: 'ok' | 'erro', texto: string) => {
     setFeedback({ tipo, texto });
@@ -380,13 +438,19 @@ export default function PerfilPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-600 dark:text-[#8290A5]">CEP</label>
-                <input
-                  type="text"
-                  value={form.cep}
-                  onChange={(e) => setForm({ ...form, cep: e.target.value })}
-                  placeholder="00000-000"
-                  className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-[#091321]/70 border border-slate-200 dark:border-white/10 text-sm font-medium text-slate-900 dark:text-[#F5F8FC] outline-none focus:border-[#16C784] transition-all"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={form.cep}
+                    onChange={(e) => handleCepChange(e.target.value)}
+                    placeholder="00000-000"
+                    maxLength={9}
+                    className="w-full h-11 px-4 pr-10 rounded-xl bg-slate-50 dark:bg-[#091321]/70 border border-slate-200 dark:border-white/10 text-sm font-medium text-slate-900 dark:text-[#F5F8FC] outline-none focus:border-[#16C784] transition-all"
+                  />
+                  {cepLoading && (
+                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16C784] animate-spin" />
+                  )}
+                </div>
               </div>
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-xs font-semibold text-slate-600 dark:text-[#8290A5]">Endereço</label>
