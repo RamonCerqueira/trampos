@@ -214,6 +214,9 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
             method: 'POST',
             body: formData
           });
+          if (!uploadRes.ok) {
+            throw new Error('Falha no upload da evidência.');
+          }
           const { url } = await uploadRes.json();
 
           // Tenta anexar coordenadas GPS à evidência (antifraude)
@@ -270,7 +273,7 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
 
     setLoading(true); setErro(null);
     try {
-      await apiFetch(`/api/missoes/${params.id}/finalizar`, { method: 'POST' });
+      await apiFetch(`/api/missoes/${params.id}/concluir`, { method: 'POST' });
       setSucesso('Operação concluída! Aguardando aprovação do cliente.');
       const updated = await apiFetch<any>(`/api/missoes/${params.id}`);
       setMissao(updated);

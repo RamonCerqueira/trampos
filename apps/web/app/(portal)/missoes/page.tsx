@@ -323,7 +323,7 @@ export default function MissoesFeedPage() {
                 urgency={mission.urgente ? 'high' : 'medium'}
                 status={mission.status}
                 isCliente={isCliente}
-                isVerified={mission.usuario?.verificado}
+                isVerified={Boolean(mission.cliente?.verificado ?? mission.usuario?.verificado)}
                 isGuaranteed={mission.pagamentoStatus === 'PAGO'}
               />
             ))}

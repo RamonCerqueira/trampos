@@ -70,7 +70,9 @@ export default function VerificacaoKycPage() {
             method: 'POST',
             body: formData
           });
-          
+          if (!res.ok) {
+            throw new Error('Falha no upload da imagem.');
+          }
           const { url } = await res.json();
           if (type === 'DOC') setDocumentoUrl(url);
           else setSelfieUrl(url);

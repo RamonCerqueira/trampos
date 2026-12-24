@@ -101,8 +101,20 @@ export default function NotificacoesPage() {
       }
 
       // Lógica de redirecionamento baseada no tipo
-      switch(notif.tipo) {
-        case 'MISSION': router.push('/missoes'); break;
+      switch (notif.tipo) {
+        case 'MISSAO':
+        case 'MISSION':
+          router.push('/missoes');
+          break;
+        case 'CHAT':
+          router.push('/chat');
+          break;
+        case 'PAGAMENTO':
+          router.push('/carteira');
+          break;
+        default:
+          router.push('/painel');
+          break;
         case 'CHAT': router.push('/chat'); break;
         case 'WALLET': router.push('/carteira'); break;
         case 'REVIEW': router.push('/perfil'); break;
