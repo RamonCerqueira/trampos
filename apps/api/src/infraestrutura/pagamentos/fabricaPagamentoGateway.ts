@@ -148,6 +148,11 @@ export class StripePagamentoGateway implements IPagamentoGateway {
     if (!response.ok) {
       const errBody = await response.text();
       logger.error('Falha ao criar PaymentIntent PIX na Stripe', { status: response.status, errBody });
+      if (errBody.includes('"pix"') && errBody.includes('payment_intent_invalid_parameter')) {
+        throw new Error(
+          'O método PIX ainda não está ativado na sua conta Stripe. Ative-o em dashboard.stripe.com/account/payments/settings.'
+        );
+      }
       throw new Error('Falha ao gerar cobrança PIX na Stripe. Verifique se o PIX está habilitado na conta e as permissões da chave.');
     }
 

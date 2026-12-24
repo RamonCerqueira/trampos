@@ -1,7 +1,8 @@
 'use client';
 
-import { X, QrCode, Copy, CheckCircle2, Zap, Plus, Loader2, AlertCircle } from 'lucide-react';
+import { X, QrCode, Copy, CheckCircle2, Plus, Loader2, AlertCircle, Clock, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { clsx } from 'clsx';
 import { apiFetch } from '../../../_lib/api';
 
 interface AddBalanceModalProps {
@@ -22,219 +23,256 @@ interface DepositoResposta {
   expiraEm?: string;
 }
 
+const VALORES_RAPIDOS = [20, 50, 100, 200];
+
 export function AddBalanceModal({
   isOpen,
   onClose,
   initialAmount,
   onSuccess,
 }: AddBalanceModalProps) {
-  const [copied, setCopied] = useState(false);
-  const [step, setStep] = useState<'amount' | 'pix' | 'approved'>('amount');
-  const [amount, setAmount] = useState(initialAmount ? String(Math.max(10, Math.ceil(initialAmount))) : '50');
+  const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '50');
+  const [step, setStep] = useState<'VALOR' | 'QRCODE' | 'SUCESSO'>('VALOR');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deposito, setDeposito] = useState<DepositoResposta | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setStep('amount');
+      setAmount(initialAmount && initialAmount > 0 ? String(Number(initialAmount.toFixed(2))) : '50');
+      setStep('VALOR');
       setError(null);
       setDeposito(null);
       setCopied(false);
-      if (initialAmount && initialAmount > 0) {
-        setAmount(String(Math.max(10, Number(initialAmount.toFixed(2)))));
-      }
     }
   }, [isOpen, initialAmount]);
 
+  if (!isOpen) return null;
+
+  const numericAmount = Number(amount) || 0;
+
   const handleGeneratePix = async () => {
-    const valorNum = Number(amount);
-    if (!Number.isFinite(valorNum) || valorNum < 10) {
-      setError('O valor mínimo para depósito via PIX é R$ 10,00.');
+    if (!Number.isFinite(numericAmount) || numericAmount < 10) {
+      setError('O valor mínimo para recarga via PIX é R$ 10,00.');
       return;
     }
-
     setLoading(true);
     setError(null);
     try {
-      const resp = await apiFetch<DepositoResposta>('/api/carteira/depositar', {
+      const res = await apiFetch<DepositoResposta>('/api/carteira/depositar', {
         method: 'POST',
-        body: JSON.stringify({ valor: valorNum }),
+        body: JSON.stringify({ valor: numericAmount }),
       });
-
-      setDeposito(resp);
-
-      if (resp.status === 'APROVADO') {
-        setStep('approved');
-        onSuccess?.(resp.saldo);
+      setDeposito(res);
+      if (res.status === 'APROVADO') {
+        setStep('SUCESSO');
+        onSuccess?.(res.saldo);
       } else {
-        setStep('pix');
+        setStep('QRCODE');
       }
-    } catch (err: any) {
-      setError(err?.message ?? 'Não foi possível gerar a cobrança PIX.');
+    } catch (e: any) {
+      setError(e?.message ?? 'Erro ao gerar cobrança PIX.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!deposito?.qrCode) return;
-    navigator.clipboard.writeText(deposito.qrCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(deposito.qrCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignora erro de clipboard
+    }
   };
 
-  if (!isOpen) return null;
+  const qrImgSrc = deposito?.qrCodeUrl
+    ? deposito.qrCodeUrl
+    : deposito?.qrCodeBase64
+      ? `data:image/png;base64,${deposito.qrCodeBase64}`
+      : null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-zinc-950/90 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="bg-white dark:bg-zinc-900 w-full max-w-lg rounded-[3.5rem] p-10 md:p-14 space-y-8 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] relative animate-in zoom-in-95 duration-300">
-        <button
-          onClick={onClose}
-          aria-label="Fechar modal"
-          className="absolute top-10 right-10 h-12 w-12 rounded-full flex items-center justify-center bg-zinc-50 dark:bg-zinc-800 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
-        >
-          <X className="h-6 w-6" />
-        </button>
-
-        <div className="space-y-3">
-          <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 mb-4">
-            <Plus className="h-6 w-6" />
-          </div>
-          <h2 className="text-4xl font-black text-zinc-900 dark:text-white tracking-tighter uppercase leading-none">
-            Adicionar Saldo
-          </h2>
-          <p className="text-zinc-500 dark:text-zinc-400 font-medium text-sm">
-            Abasteça sua conta instantaneamente via PIX.
-          </p>
-        </div>
-
-        {error && (
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-bold border border-red-100 dark:border-red-500/20">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {step === 'amount' && (
-          <div className="space-y-8">
-            <div className="grid grid-cols-3 gap-3">
-              {['50', '100', '200', '500'].map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setAmount(val)}
-                  className={`h-14 rounded-2xl border-2 font-black text-sm transition-all ${
-                    amount === val
-                      ? 'border-emerald-500 bg-emerald-500/5 text-emerald-600'
-                      : 'border-zinc-100 dark:border-zinc-800 text-zinc-400'
-                  }`}
-                >
-                  R$ {val}
-                </button>
-              ))}
-              <div className="relative col-span-2">
-                <input
-                  type="number"
-                  min={10}
-                  step="0.01"
-                  value={amount}
-                  placeholder="Outro valor"
-                  className="w-full h-14 px-4 rounded-2xl border-2 border-zinc-100 dark:border-zinc-800 bg-transparent text-sm font-black outline-none focus:border-emerald-500 dark:text-white"
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleGeneratePix}
-              className="w-full h-16 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-xl flex items-center justify-center gap-3 disabled:opacity-60"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Gerando PIX...
-                </>
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#050B14]/80 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0D192B] border border-slate-200 dark:border-white/[0.09] shadow-2xl shadow-black/50 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-6 pt-6 pb-5 border-b border-slate-100 dark:border-white/[0.06] flex items-start justify-between gap-4 bg-slate-50/70 dark:bg-[#091321]/60">
+          <div className="flex items-center gap-3.5">
+            <div className="h-11 w-11 rounded-2xl bg-[#16C784]/15 border border-[#16C784]/30 flex items-center justify-center text-[#16C784] shrink-0">
+              {step === 'SUCESSO' ? (
+                <CheckCircle2 className="h-5 w-5" />
+              ) : step === 'QRCODE' ? (
+                <QrCode className="h-5 w-5" />
               ) : (
-                'Gerar QR Code PIX'
-              )}
-            </button>
-          </div>
-        )}
-
-        {step === 'pix' && deposito && (
-          <div className="space-y-6 flex flex-col items-center">
-            <div className="p-6 bg-white rounded-[2rem] border-4 border-zinc-50 shadow-inner">
-              {deposito.qrCodeBase64 ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`data:image/png;base64,${deposito.qrCodeBase64}`}
-                  alt="QR Code PIX"
-                  className="h-48 w-48 object-contain"
-                />
-              ) : deposito.qrCodeUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={deposito.qrCodeUrl}
-                  alt="QR Code PIX"
-                  className="h-48 w-48 object-contain"
-                />
-              ) : (
-                <QrCode className="h-48 w-48 text-zinc-900" />
+                <Plus className="h-5 w-5" />
               )}
             </div>
-
-            <div className="w-full space-y-4">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="w-full h-16 rounded-2xl border-2 border-zinc-100 dark:border-zinc-800 flex items-center justify-between px-6 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all"
-              >
-                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">
-                  {copied ? 'Código PIX Copiado!' : 'PIX Copia e Cola'}
-                </span>
-                {copied ? (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                ) : (
-                  <Copy className="h-5 w-5 text-zinc-300" />
-                )}
-              </button>
-
-              <div className="flex items-center gap-3 p-5 rounded-[2rem] bg-emerald-50 dark:bg-emerald-500/5 text-emerald-600 border border-emerald-100 dark:border-emerald-500/20">
-                <Zap className="h-5 w-5 animate-pulse shrink-0" />
-                <p className="text-[10px] font-black uppercase tracking-widest leading-relaxed">
-                  Aguardando confirmação ({deposito.provedor}). Assim que o PIX for pago, seu saldo atualiza automaticamente.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 'approved' && deposito && (
-          <div className="space-y-6 flex flex-col items-center text-center py-4">
-            <div className="h-20 w-20 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-              <CheckCircle2 className="h-12 w-12" />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-black text-zinc-900 dark:text-white uppercase tracking-tight">
-                Saldo Creditado!
-              </h3>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">
-                Depósito de R$ {Number(amount).toFixed(2)} confirmado ({deposito.provedor}).
-                {typeof deposito.saldo === 'number' && ` Novo saldo: R$ ${deposito.saldo.toFixed(2)}.`}
+            <div>
+              <h2 className="text-lg font-black text-slate-900 dark:text-[#F5F8FC] tracking-tight leading-none">
+                {step === 'SUCESSO'
+                  ? 'Saldo Adicionado'
+                  : step === 'QRCODE'
+                    ? 'Pague com PIX'
+                    : 'Adicionar Saldo'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-[#8290A5] mt-1">
+                {step === 'QRCODE'
+                  ? 'Escaneie o QR Code ou copie o código.'
+                  : 'Recarga instantânea protegida via PIX.'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full h-14 bg-emerald-500 text-zinc-950 rounded-2xl font-black uppercase tracking-widest hover:bg-emerald-400 transition-colors"
-            >
-              Continuar
-            </button>
           </div>
-        )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar modal"
+            className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.12] flex items-center justify-center text-slate-500 dark:text-[#8290A5] hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 space-y-5">
+          {step === 'VALOR' && (
+            <>
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8290A5]">
+                  Valor da recarga
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-[#16C784]">
+                    R$
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="10"
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="50,00"
+                    className="w-full h-14 pl-12 pr-4 rounded-2xl bg-slate-50 dark:bg-[#101D30] border border-slate-200 dark:border-white/10 text-2xl font-black text-slate-900 dark:text-[#F5F8FC] tabular-nums outline-none focus:border-[#16C784] focus:ring-4 focus:ring-[#16C784]/10 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-4 gap-2 pt-1">
+                  {VALORES_RAPIDOS.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setAmount(String(v))}
+                      className={clsx(
+                        'py-2 rounded-xl border text-xs font-bold transition-colors tabular-nums',
+                        numericAmount === v
+                          ? 'bg-[#16C784]/15 border-[#16C784]/45 text-[#16C784]'
+                          : 'bg-slate-50 dark:bg-[#091321]/70 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-[#C5D0DF] hover:border-[#16C784]/40'
+                      )}
+                    >
+                      R$ {v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {error && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-500/12 border border-red-500/30 text-red-400 text-xs font-semibold leading-relaxed">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={loading || numericAmount < 10}
+                  onClick={handleGeneratePix}
+                  className="w-full h-12 rounded-xl bg-[#16C784] hover:bg-[#19d98f] text-[#091321] font-black text-sm shadow-lg shadow-[#16C784]/25 inline-flex items-center justify-center gap-2 transition-all disabled:opacity-45"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Gerando QR Code PIX...
+                    </>
+                  ) : (
+                    <>
+                      <QrCode className="h-4 w-4" />
+                      Gerar PIX • R$ {numericAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </>
+                  )}
+                </button>
+
+                <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-[#8290A5]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#16C784]" />
+                  Mínimo R$ 10,00 • Crédito automático após pagamento
+                </p>
+              </div>
+            </>
+          )}
+
+          {step === 'QRCODE' && deposito && (
+            <div className="space-y-4">
+              <div className="flex flex-col items-center justify-center p-5 rounded-2xl bg-white border border-slate-200">
+                {qrImgSrc ? (
+                  <img src={qrImgSrc} alt="QR Code PIX" className="w-48 h-48 object-contain" />
+                ) : (
+                  <div className="w-48 h-48 flex items-center justify-center text-slate-400">
+                    <QrCode className="h-16 w-16" />
+                  </div>
+                )}
+              </div>
+
+              {deposito.qrCode && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="w-full h-11 rounded-xl bg-[#16C784] hover:bg-[#19d98f] text-[#091321] font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied ? 'Código PIX copiado!' : 'Copiar código PIX (Copia e Cola)'}
+                </button>
+              )}
+
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-[#8290A5]">
+                <Clock className="h-3.5 w-3.5 text-[#16C784]" />
+                Aguardando confirmação automática do pagamento...
+              </div>
+            </div>
+          )}
+
+          {step === 'SUCESSO' && (
+            <div className="text-center py-4 space-y-4">
+              <div className="mx-auto h-14 w-14 rounded-2xl bg-[#16C784]/15 border border-[#16C784]/35 flex items-center justify-center text-[#16C784]">
+                <CheckCircle2 className="h-7 w-7" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-base font-bold text-slate-900 dark:text-[#F5F8FC]">
+                  Recarga confirmada!
+                </p>
+                <p className="text-xs text-slate-500 dark:text-[#8290A5]">
+                  Seu saldo já foi atualizado na carteira.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full h-11 rounded-xl bg-[#16C784] text-[#091321] font-bold text-sm"
+              >
+                Concluir
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

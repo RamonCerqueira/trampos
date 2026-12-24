@@ -316,8 +316,15 @@ export default function PerfilPage() {
 
             <div className="flex items-center gap-2 pb-1">
               <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#F5F8FC]">
-                {user.tipo}
+                {user.tipo === 'EXECUTOR' ? 'AGENTE' : user.tipo}
               </span>
+              <Link
+                href={`/perfil/${user.id}`}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#16C784]/12 hover:bg-[#16C784]/20 border border-[#16C784]/30 text-[#16C784] text-xs font-bold transition-colors"
+              >
+                Ver público
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
               <Link
                 href="/configuracoes"
                 className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.11] text-slate-700 dark:text-[#F5F8FC] text-xs font-semibold transition-colors"
@@ -556,6 +563,37 @@ export default function PerfilPage() {
               </div>
             </div>
           </div>
+
+          {/* Convite para Clientes virarem Executores */}
+          {user.tipo === 'CLIENTE' && (
+            <div className="rounded-3xl p-6 bg-gradient-to-br from-[#0F2438] to-[#091321] border border-[#16C784]/35 space-y-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#54F5B0]">
+                Renda Extra
+              </p>
+              <h3 className="text-base font-bold text-[#F5F8FC]">
+                Faça missões e ganhe dinheiro
+              </h3>
+              <p className="text-xs text-[#8290A5] leading-relaxed">
+                Ative o modo Agente na mesma conta para aceitar missões perto de você e receber via PIX.
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await apiFetch('/api/usuarios/virar-executor', { method: 'POST' });
+                    setUser((prev) => (prev ? { ...prev, tipo: 'EXECUTOR' } : prev));
+                    mostrarFeedback('ok', 'Modo Agente ativado! Agora você pode aceitar missões.');
+                  } catch (err: any) {
+                    mostrarFeedback('erro', err?.message ?? 'Erro ao ativar modo Agente.');
+                  }
+                }}
+                className="w-full h-10 rounded-xl bg-[#16C784] hover:bg-[#19d98f] text-[#091321] font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                Quero fazer missões
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Selo de Verificação KYC */}
           <div
