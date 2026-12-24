@@ -186,26 +186,19 @@ body {
 ================================ */
 .leaflet-container {
   font-family: Inter, system-ui, sans-serif;
-  background: #091321;
+  background: #E8ECF0;
   z-index: 0;
 }
 
-/* Tema Dark Navy sobre OpenStreetMap (sem necessidade de API key) */
-.trampos-map-dark .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(192deg) brightness(0.86) contrast(0.94) saturate(0.7);
+.leaflet-control-attribution {
+  background: rgba(9, 19, 33, 0.72) !important;
+  color: #CBD5E1 !important;
+  font-size: 9px !important;
+  border-top-left-radius: 6px;
 }
 
-.trampos-map-light .leaflet-tile-pane {
-  filter: saturate(0.9) contrast(1.02);
-}
-
-.trampos-map-dark .leaflet-control-attribution {
-  background: rgba(9, 19, 33, 0.78) !important;
-  color: #8290A5 !important;
-}
-
-.trampos-map-dark .leaflet-control-attribution a {
-  color: #16C784 !important;
+.leaflet-control-attribution a {
+  color: #54F5B0 !important;
 }
 
 .trampos-div-icon {
