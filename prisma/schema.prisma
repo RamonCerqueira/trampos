@@ -158,7 +158,11 @@ model Missao {
   contatoColetaNome   String?
   contatoColetaTel    String?
   lojaPreferida       String?
-  endereco            String?
+  valorTotalCobrado     Float              @default(0)
+  valorEntrega          Float              @default(0)
+  valorEntregaExecutor  Float              @default(0)
+  taxaEntregaPlataforma Float              @default(0)
+  endereco              String?
   numero       String?
   complemento  String?
   referencia   String?
@@ -200,17 +204,47 @@ model ProvaMissao {
 }
 
 model Pagamento {
-  id             String   @id @default(uuid())
-  missaoId       String   @unique
-  valor          Float
-  taxaPlataforma Float    @default(0)
-  valorLiquido   Float    @default(0)
-  status         String   @default("PENDENTE")
-  metodo         String?
-  criadoEm       DateTime @default(now())
-  missao         Missao   @relation(fields: [missaoId], references: [id])
+  id                  String   @id @default(uuid())
+  missaoId            String   @unique
+  valor               Float
+  taxaPlataforma      Float    @default(0)
+  margemEntrega       Float    @default(0)
+  receitaTotalSistema Float    @default(0)
+  valorLiquido        Float    @default(0)
+  status              String   @default("PENDENTE")
+  metodo              String?
+  criadoEm            DateTime @default(now())
+  missao              Missao   @relation(fields: [missaoId], references: [id])
 
   @@map("pagamentos")
+}
+
+model ConfiguracaoSistema {
+  id                    String   @id @default("default")
+  taxaBaseEntrega       Float    @default(6.0)
+  valorPorKm            Float    @default(1.2)
+  entregaMinima         Float    @default(8.0)
+  distanciaMaximaKm     Float    @default(60.0)
+  margemEntregaPercent  Float    @default(20.0)
+  comissaoPadraoPercent Float    @default(10.0)
+  comissaoElitePercent  Float    @default(5.0)
+  taxaDestaqueUrgente   Float    @default(4.9)
+  atualizadoEm          DateTime @updatedAt
+
+  @@map("configuracoes_sistema")
+}
+
+model LogAdmin {
+  id         String   @id @default(uuid())
+  adminId    String
+  acao       String
+  alvoTipo   String?
+  alvoId     String?
+  detalhes   Json?
+  criadoEm   DateTime @default(now())
+
+  @@index([criadoEm])
+  @@map("logs_admin")
 }
 
 model Avaliacao {

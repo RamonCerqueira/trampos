@@ -178,8 +178,15 @@ export default function CriarMissaoPage() {
   const [origemCepLoading, setOrigemCepLoading] = useState(false);
   const lastOrigemCepRef = useRef('');
 
-  // Rota OSRM A -> B
+  // Rota OSRM A -> B e cotação oficial do servidor (sem expor fórmula ao cliente)
   const [rotaPreview, setRotaPreview] = useState<RotaCalculada | null>(null);
+  const [cotacao, setCotacao] = useState<{
+    recompensaMissao: number;
+    valorEntrega: number;
+    taxaDestaqueUrgente: number;
+    valorTotalCobrado: number;
+    foraDeCobertura: boolean;
+  } | null>(null);
 
   // Agendamento
   const [modoAgenda, setModoAgenda] = useState<ModoAgenda>('AGORA');
@@ -296,8 +303,50 @@ export default function CriarMissaoPage() {
 
   const urgente = modoAgenda === 'AGORA';
   const valorNum = Math.max(0, Number(valor) || 0);
-  const taxaDestaque = urgente ? TAXA_URGENTE : 0;
-  const totalEscrow = Number((valorNum + taxaDestaque).toFixed(2));
+
+  // Busca cotação oficial do servidor (Recompensa + Entrega + Urgente)
+  useEffect(() => {
+    let cancelado = false;
+    const timer = setTimeout(() => {
+      apiFetch<any>('/api/missoes/cotacao', {
+        method: 'POST',
+        body: JSON.stringify({
+          recompensaMissao: valorNum,
+          tipoOperacao,
+          distanciaKm: rotaPreview?.distanciaKm ?? 0,
+          urgente,
+        }),
+      })
+        .then((res) => {
+          if (!cancelado) setCotacao(res);
+        })
+        .catch((err) => {
+          if (!cancelado && String(err?.message || '').includes('cobertura')) {
+            setCotacao({
+              recompensaMissao: valorNum,
+              valorEntrega: 0,
+              taxaDestaqueUrgente: urgente ? TAXA_URGENTE : 0,
+              valorTotalCobrado: valorNum + (urgente ? TAXA_URGENTE : 0),
+              foraDeCobertura: true,
+            });
+          }
+        });
+    }, 180);
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [valorNum, tipoOperacao, rotaPreview?.distanciaKm, urgente]);
+
+  const valorEntrega =
+    tipoOperacao === 'LEVA_E_TRAZ' || tipoOperacao === 'COMPRA'
+      ? (cotacao?.valorEntrega ?? 0)
+      : 0;
+  const taxaDestaque = cotacao?.taxaDestaqueUrgente ?? (urgente ? TAXA_URGENTE : 0);
+  const totalEscrow = Number(
+    (cotacao?.valorTotalCobrado ?? valorNum + valorEntrega + taxaDestaque).toFixed(2)
+  );
+  const foraDeCobertura = Boolean(cotacao?.foraDeCobertura);
   const faltaSaldo = totalEscrow > saldoAtual;
   const diferencaSaldo = Number(Math.max(0, totalEscrow - saldoAtual).toFixed(2));
 
@@ -335,6 +384,10 @@ export default function CriarMissaoPage() {
     }
     if (tipoOperacao === 'COMPRA' && itens.length === 0) {
       setErro('Adicione pelo menos 1 item na lista de compras.');
+      return;
+    }
+    if (foraDeCobertura) {
+      setErro('A distância selecionada está fora da área de cobertura atual.');
       return;
     }
     if (faltaSaldo) {
@@ -1033,11 +1086,19 @@ export default function CriarMissaoPage() {
 
             <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-white/[0.07] text-sm">
               <div className="flex justify-between text-slate-600 dark:text-[#8290A5]">
-                <span>Recompensa do executor</span>
+                <span>Recompensa da missão</span>
                 <span className="font-bold text-slate-900 dark:text-[#F5F8FC] tabular-nums">
                   R$ {valorNum.toFixed(2).replace('.', ',')}
                 </span>
               </div>
+              {(tipoOperacao === 'LEVA_E_TRAZ' || tipoOperacao === 'COMPRA') && (
+                <div className="flex justify-between text-slate-600 dark:text-[#8290A5]">
+                  <span>Entrega</span>
+                  <span className="font-bold text-slate-900 dark:text-[#F5F8FC] tabular-nums">
+                    R$ {valorEntrega.toFixed(2).replace('.', ',')}
+                  </span>
+                </div>
+              )}
               {urgente && (
                 <div className="flex justify-between text-slate-600 dark:text-[#8290A5]">
                   <span>Destaque urgente</span>
@@ -1047,7 +1108,7 @@ export default function CriarMissaoPage() {
                 </div>
               )}
               <div className="flex justify-between pt-2.5 border-t border-slate-100 dark:border-white/[0.07] text-base">
-                <span className="font-bold text-slate-900 dark:text-[#F5F8FC]">Total no Escrow</span>
+                <span className="font-bold text-slate-900 dark:text-[#F5F8FC]">Total</span>
                 <span className="font-black text-[#16C784] tabular-nums">
                   R$ {totalEscrow.toFixed(2).replace('.', ',')}
                 </span>

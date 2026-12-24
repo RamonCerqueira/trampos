@@ -32,6 +32,10 @@ export interface MissaoProps {
   contatoColetaNome?: string | null;
   contatoColetaTel?: string | null;
   lojaPreferida?: string | null;
+  valorTotalCobrado?: number;
+  valorEntrega?: number;
+  valorEntregaExecutor?: number;
+  taxaEntregaPlataforma?: number;
   endereco?: string | null;
   numero?: string | null;
   complemento?: string | null;

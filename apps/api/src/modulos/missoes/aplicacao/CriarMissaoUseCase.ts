@@ -4,6 +4,8 @@ import { EVENTOS } from '@/eventos/nomesEventos';
 import { Missao } from '../dominio/Missao';
 import { IRepositorioMissoes } from '../infraestrutura/IRepositorioMissoes';
 import { clientePrisma } from '@/infraestrutura/bancoDeDados/clientePrisma';
+import { obterConfiguracaoSistema } from '@/infraestrutura/configuracoes/obterConfiguracaoSistema';
+import { calcularPrecificacaoMissao } from '../dominio/calcularPrecificacaoMissao';
 
 export const schemaCriarMissao = z.object({
   titulo: z.string().min(3),
@@ -59,9 +61,24 @@ export class CriarMissaoUseCase {
 
   public async executar(entrada: CriarMissaoEntrada) {
     const dados = schemaCriarMissao.parse(entrada);
-    const { taxaDestaque, valorTotalDebito } = calcularCustoPublicacaoMissao(dados.valor, dados.urgente);
+    const config = await obterConfiguracaoSistema();
+    const possuiEntrega = dados.tipoOperacao === 'LEVA_E_TRAZ' || dados.tipoOperacao === 'COMPRA';
+    const preco = calcularPrecificacaoMissao({
+      recompensaMissao: dados.valor,
+      distanciaKm: dados.distanciaEstimadaKm ?? 0,
+      possuiEntrega,
+      urgente: dados.urgente,
+      config,
+    });
 
-    // Lógica de Escrow + Taxa de Destaque Urgente: Verificar saldo antes de criar
+    if (preco.foraDeCobertura) {
+      throw new Error('A distância informada está fora da área de cobertura atual.');
+    }
+
+    const taxaDestaque = preco.taxaDestaqueUrgente;
+    const valorTotalDebito = preco.valorTotalCobrado;
+
+    // Lógica de Escrow + Entrega (km + margem sistema) + Destaque Urgente
     const carteira = await clientePrisma.carteiraUsuario.findUnique({ 
       where: { usuarioId: entrada.clienteId } 
     });
@@ -92,6 +109,10 @@ export class CriarMissaoUseCase {
       contatoColetaNome: dados.contatoColetaNome ?? null,
       contatoColetaTel: dados.contatoColetaTel ?? null,
       lojaPreferida: dados.lojaPreferida ?? null,
+      valorTotalCobrado: preco.valorTotalCobrado,
+      valorEntrega: preco.valorEntrega,
+      valorEntregaExecutor: preco.valorEntregaExecutor,
+      taxaEntregaPlataforma: preco.taxaEntregaPlataforma,
       endereco: dados.endereco ?? null,
       numero: dados.numero ?? null,
       complemento: dados.complemento ?? null,
@@ -129,6 +150,10 @@ export class CriarMissaoUseCase {
           contatoColetaNome: missao.props.contatoColetaNome,
           contatoColetaTel: missao.props.contatoColetaTel,
           lojaPreferida: missao.props.lojaPreferida,
+          valorTotalCobrado: missao.props.valorTotalCobrado ?? preco.valorTotalCobrado,
+          valorEntrega: missao.props.valorEntrega ?? preco.valorEntrega,
+          valorEntregaExecutor: missao.props.valorEntregaExecutor ?? preco.valorEntregaExecutor,
+          taxaEntregaPlataforma: missao.props.taxaEntregaPlataforma ?? preco.taxaEntregaPlataforma,
           endereco: missao.props.endereco,
           numero: missao.props.numero,
           complemento: missao.props.complemento,
