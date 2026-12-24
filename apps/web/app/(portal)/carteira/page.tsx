@@ -389,13 +389,13 @@ export default function CarteiraPage() {
         onConfirm={handleWithdraw}
         loading={withdrawing}
         error={withdrawError}
-        verificado={Boolean(user?.verificado)}
       />
 
       <ExtractModal
         isOpen={showExtractModal}
         onClose={() => setShowExtractModal(false)}
         transactions={transactions}
+        balance={balance}
       />
     </div>
   );
