@@ -13,9 +13,16 @@ import {
   Target
 } from 'lucide-react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { clsx } from 'clsx';
 import { apiFetch } from '../../_lib/api';
+import { useSocket } from '../../_hooks/useSocket';
 import { MissionCard, MissionCardSkeleton } from '../../_components/MissionCard';
+
+const MissionsLiveMap = dynamic(
+  () => import('../../_components/mapa/MissionsLiveMap').then((m) => m.MissionsLiveMap),
+  { ssr: false, loading: () => <div className="h-[580px] rounded-3xl bg-[#101D30] animate-pulse" /> }
+);
 
 export default function MissoesFeedPage() {
   const [user, setUser] = useState<any>(null);
@@ -26,6 +33,9 @@ export default function MissoesFeedPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState<{ lat: number, lng: number } | null>(null);
+  const [raioKm, setRaioKm] = useState(15);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const socket = useSocket();
 
   // Filtros Avançados & Paginação
   const [filterUrgency, setFilterUrgency] = useState<boolean | null>(null);
@@ -55,14 +65,32 @@ export default function MissoesFeedPage() {
     setLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setLocation(coords);
+        apiFetch('/api/usuarios/localizacao', {
+          method: 'PATCH',
+          body: JSON.stringify({ latitude: coords.lat, longitude: coords.lng, raioTrabalhoKm: raioKm }),
+        }).catch(() => {});
       },
       (err) => {
         console.error('Erro ao pegar localização:', err);
         setLoading(false);
-      }
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
     );
   };
+
+  // Atualização em tempo real do mapa quando missões são criadas/alteradas
+  useEffect(() => {
+    if (!socket) return;
+    const onAtualizar = () => setRefreshTick((t) => t + 1);
+    socket.on('nova_missao_disponivel', onAtualizar);
+    socket.on('missao_status_alterado', onAtualizar);
+    return () => {
+      socket.off('nova_missao_disponivel', onAtualizar);
+      socket.off('missao_status_alterado', onAtualizar);
+    };
+  }, [socket]);
 
   // Resetar para página 1 ao mudar filtros
   useEffect(() => {
@@ -84,7 +112,7 @@ export default function MissoesFeedPage() {
         }
 
         if (!isCliente && location) {
-          url += `&latitude=${location.lat}&longitude=${location.lng}&raioKm=50`;
+          url += `&latitude=${location.lat}&longitude=${location.lng}&raioKm=${raioKm}`;
         }
 
         if (!isCliente && filterUrgency !== null) {
@@ -108,7 +136,7 @@ export default function MissoesFeedPage() {
       }
     }
     loadMissions();
-  }, [user, selectedCategory, location, filterUrgency, filterVerified, search, page, categories]);
+  }, [user, selectedCategory, location, raioKm, filterUrgency, filterVerified, search, page, categories, refreshTick]);
 
   const isCliente = user?.tipo === 'CLIENTE';
 
@@ -310,35 +338,43 @@ export default function MissoesFeedPage() {
           </div>
         )
       ) : (
-        /* Modo Mapa - Visual Sênior */
-        <div className="relative h-[600px] w-full rounded-[3rem] overflow-hidden border border-zinc-100 dark:border-zinc-800 shadow-2xl bg-zinc-100 dark:bg-zinc-900 group">
-          {/* Mock do Mapa - Em uma implementação real aqui entraria o Google Maps / Leaflet */}
-          <div className="absolute inset-0 opacity-50 dark:opacity-20 grayscale">
-            {/* Textura de Grid do Mapa */}
-            <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, #888 1px, transparent 1px)', backgroundSize: '40px 40px' }}></div>
-          </div>
-
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center space-y-6 relative z-10">
-              <div className="h-24 w-24 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-2xl mx-auto animate-bounce border-4 border-emerald-500/20">
-                <MapPin className="h-10 w-10 text-emerald-500" />
+        /* Modo Mapa Interativo em Tempo Real (Leaflet) */
+        <div className="space-y-4">
+          {!isCliente && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-slate-500 dark:text-[#8290A5]">
+                Clique em qualquer pin de valor para ver detalhes, distância e acessar a missão.
+              </p>
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#101D30] p-1 rounded-xl border border-slate-200 dark:border-white/10">
+                {[5, 15, 30, 50].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRaioKm(r)}
+                    className={clsx(
+                      'px-3 py-1 rounded-lg text-[11px] font-bold transition-colors',
+                      raioKm === r
+                        ? 'bg-[#16C784] text-[#091321]'
+                        : 'text-slate-500 dark:text-[#8290A5] hover:text-slate-900 dark:hover:text-white'
+                    )}
+                  >
+                    {r} km
+                  </button>
+                ))}
               </div>
-              <div className="space-y-2">
-                <h3 className="text-2xl font-black text-zinc-900 dark:text-white uppercase tracking-tighter">Visualização em Tempo Real</h3>
-                <p className="text-sm text-zinc-500">Estamos processando as coordenadas de {filteredMissions.length} missões...</p>
-              </div>
-              <button className="px-8 py-3 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-[10px] font-black uppercase tracking-widest rounded-xl hover:scale-105 transition-all">
-                Calibrar GPS
-              </button>
             </div>
-          </div>
+          )}
 
-          {/* Mini Pins Mockados */}
-          {filteredMissions.slice(0, 5).map((m, i) => (
-            <div key={m.id} className="absolute hidden lg:block animate-pulse" style={{ top: `${20 + (i * 15)}%`, left: `${30 + (i * 10)}%` }}>
-              <div className="h-4 w-4 bg-emerald-500 rounded-full shadow-[0_0_15px_rgba(16,185,129,0.8)] border-2 border-white"></div>
-            </div>
-          ))}
+          <MissionsLiveMap
+            missoes={filteredMissions}
+            userLocation={location ? { latitude: location.lat, longitude: location.lng } : null}
+            raioKm={raioKm}
+            heightClass="h-[580px]"
+            onAtivarGps={handleGeoLocation}
+            onBuscarArea={(centro) => {
+              setLocation({ lat: centro.latitude, lng: centro.longitude });
+            }}
+          />
         </div>
       )}
 

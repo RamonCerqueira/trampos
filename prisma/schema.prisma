@@ -17,6 +17,9 @@ model Usuario {
   cep                 String?
   latitude            Float?
   longitude           Float?
+  raioTrabalhoKm      Int                  @default(15)
+  modoTransporte      String               @default("MOTO_CARRO")
+  ultimaLocalizacaoEm DateTime?
   tipo                TipoUsuario          @default(CLIENTE)
   reputacao           Float                @default(0)
   nivel               Int                  @default(1)
@@ -141,9 +144,14 @@ model Missao {
   valor        Float
   prazo        DateTime?
   status       StatusMissao      @default(ABERTA)
-  latitude     Float?
-  longitude    Float?
-  endereco     String?
+  latitude            Float?
+  longitude           Float?
+  origemLatitude      Float?
+  origemLongitude     Float?
+  origemEndereco      String?
+  chegadaExecutorEm   DateTime?
+  distanciaEstimadaKm Float?
+  endereco            String?
   numero       String?
   complemento  String?
   referencia   String?
@@ -165,17 +173,21 @@ model Missao {
   pagamento    Pagamento?
   provas       ProvaMissao[]
 
+  @@index([status, latitude, longitude])
   @@map("missoes")
 }
 
 model ProvaMissao {
-  id         String    @id @default(uuid())
-  missaoId   String
-  tipo       TipoProva
-  url        String
-  comentario String?
-  criadoEm   DateTime  @default(now())
-  missao     Missao    @relation(fields: [missaoId], references: [id], onDelete: Cascade)
+  id          String    @id @default(uuid())
+  missaoId    String
+  tipo        TipoProva
+  url         String
+  comentario  String?
+  latitude    Float?
+  longitude   Float?
+  capturadoEm DateTime?
+  criadoEm    DateTime  @default(now())
+  missao      Missao    @relation(fields: [missaoId], references: [id], onDelete: Cascade)
 
   @@map("provas_missao")
 }

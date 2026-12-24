@@ -2,7 +2,7 @@ import { registrarHandler } from './barramentoEventos';
 import { EVENTOS } from './nomesEventos';
 import { clientePrisma } from '../infraestrutura/bancoDeDados/clientePrisma';
 import { logger } from '../infraestrutura/logs/logger';
-import { enviarNotificacao, enviarMensagemChat } from '../infraestrutura/websocket/servidorSocket';
+import { enviarNotificacao, enviarMensagemChat, emitirMapaGlobal } from '../infraestrutura/websocket/servidorSocket';
 import { distanciaKm } from '../utilitarios/geolocalizacao';
 
 let configurado = false;
@@ -28,6 +28,9 @@ export function configurarEventos() {
       },
     });
     enviarNotificacao(clienteId, notificacaoCliente);
+
+    // Atualiza o mapa de missões em tempo real para todos os usuários conectados
+    emitirMapaGlobal('nova_missao_disponivel', { missaoId });
 
     // Notificar executores próximos (Loop de Vício)
     if (latitude && longitude) {
@@ -76,6 +79,7 @@ export function configurarEventos() {
     });
 
     enviarNotificacao(clienteId, notificacao);
+    emitirMapaGlobal('missao_status_alterado', { missaoId, status: 'ACEITA' });
 
     const chatExistente = await clientePrisma.chat.findFirst({ where: { missaoId } });
     if (!chatExistente) {
@@ -117,6 +121,7 @@ export function configurarEventos() {
 
     enviarNotificacao(clienteId, notificacoes[0]);
     enviarNotificacao(executorId, notificacoes[1]);
+    emitirMapaGlobal('missao_status_alterado', { missaoId, status: 'AGUARDANDO_APROVACAO' });
   });
 
   registrarHandler(EVENTOS.pagamentoLiberado, async (evento) => {

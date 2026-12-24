@@ -12,7 +12,20 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ mensagem: 'Usuário não encontrado.' }, { status: 404 });
     }
 
-    const perfil = await prisma.perfilUsuario.findUnique({ where: { usuarioId: usuario.id } });
+    const [perfil, usuarioDb] = await Promise.all([
+      prisma.perfilUsuario.findUnique({ where: { usuarioId: usuario.id } }),
+      prisma.usuario.findUnique({
+        where: { id: usuario.id },
+        select: {
+          latitude: true,
+          longitude: true,
+          raioTrabalhoKm: true,
+          modoTransporte: true,
+          ultimaLocalizacaoEm: true,
+          verificacaoStatus: true,
+        },
+      }),
+    ]);
 
     return NextResponse.json(
       {
@@ -23,13 +36,19 @@ export async function GET(req: NextRequest) {
         reputacao: usuario.props.reputacao,
         nivel: usuario.props.nivel,
         verificado: usuario.props.verificado,
+        verificacaoStatus: usuarioDb?.verificacaoStatus ?? 'IDLE',
         ativo: usuario.props.ativo,
         bio: perfil?.bio || '',
         fotoUrl: perfil?.fotoUrl || '',
         bannerUrl: perfil?.bannerUrl || '',
-        // Adicionando métricas reais para o Perfil
+        endereco: perfil?.endereco || '',
+        latitude: usuarioDb?.latitude ?? null,
+        longitude: usuarioDb?.longitude ?? null,
+        raioTrabalhoKm: usuarioDb?.raioTrabalhoKm ?? 15,
+        modoTransporte: usuarioDb?.modoTransporte ?? 'MOTO_CARRO',
+        ultimaLocalizacaoEm: usuarioDb?.ultimaLocalizacaoEm ?? null,
         stats: {
-          missoesConcluidas: 0, // Poderia ser calculado aqui se necessário
+          missoesConcluidas: 0,
           investido: 0,
           sucesso: 100
         }

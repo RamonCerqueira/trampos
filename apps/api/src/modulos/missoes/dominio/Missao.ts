@@ -13,6 +13,10 @@ export interface MissaoProps {
   executorId?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  origemLatitude?: number | null;
+  origemLongitude?: number | null;
+  origemEndereco?: string | null;
+  distanciaEstimadaKm?: number | null;
   endereco?: string | null;
   numero?: string | null;
   complemento?: string | null;

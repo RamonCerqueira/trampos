@@ -13,13 +13,20 @@ import {
   ArrowRight,
   Compass,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { apiFetch } from '../../_lib/api';
+import { useSocket } from '../../_hooks/useSocket';
 import { WelcomeHero } from './_components/WelcomeHero';
 import { MetricGrid } from './_components/MetricGrid';
 import { ActiveMissionsFeed } from './_components/ActiveMissionsFeed';
 import { ModalPerformance } from './_components/ModalPerformance';
 import clsx from 'clsx';
+
+const MissionsLiveMap = dynamic(
+  () => import('../../_components/mapa/MissionsLiveMap').then((m) => m.MissionsLiveMap),
+  { ssr: false, loading: () => <div className="h-[340px] rounded-3xl bg-[#101D30] animate-pulse" /> }
+);
 
 export default function PainelPage() {
   const [user, setUser] = useState<any>(null);
@@ -35,6 +42,8 @@ export default function PainelPage() {
   });
   const [loading, setLoading] = useState(true);
   const [showPerformance, setShowPerformance] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const socket = useSocket();
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -49,6 +58,9 @@ export default function PainelPage() {
         const feedList = Array.isArray(feedData) ? feedData : (feedData?.itens ?? []);
 
         setUser(userData);
+        if (typeof userData?.latitude === 'number' && typeof userData?.longitude === 'number') {
+          setUserCoords({ latitude: userData.latitude, longitude: userData.longitude });
+        }
         setBalance((balanceData?.saldo ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }));
         setMissoesDisponiveis(feedList.filter((m: any) => m.status === 'ABERTA'));
 
@@ -80,6 +92,40 @@ export default function PainelPage() {
     }
     loadDashboardData();
   }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+    const recarregarRadar = () => {
+      apiFetch<any>('/api/missoes?status=ABERTA')
+        .then((feed) => {
+          const list = Array.isArray(feed) ? feed : (feed?.itens ?? []);
+          setMissoesDisponiveis(list.filter((m: any) => m.status === 'ABERTA'));
+        })
+        .catch(() => {});
+    };
+    socket.on('nova_missao_disponivel', recarregarRadar);
+    socket.on('missao_status_alterado', recarregarRadar);
+    return () => {
+      socket.off('nova_missao_disponivel', recarregarRadar);
+      socket.off('missao_status_alterado', recarregarRadar);
+    };
+  }, [socket]);
+
+  const ativarGps = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+        setUserCoords(coords);
+        apiFetch('/api/usuarios/localizacao', {
+          method: 'PATCH',
+          body: JSON.stringify(coords),
+        }).catch(() => {});
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
 
   if (loading) {
     return (
@@ -159,94 +205,29 @@ export default function PainelPage() {
 
       {/* Radar + Estatísticas Laterais */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Radar Regional */}
-        <div className="lg:col-span-8 bg-white dark:bg-[#101D30]/85 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/[0.07] relative overflow-hidden min-h-[340px] flex flex-col justify-between shadow-sm dark:shadow-xl dark:shadow-black/25">
-          {/* Grid sutil de radar */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(22,199,132,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(22,199,132,0.05)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_78%)] pointer-events-none" />
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-56 h-56 rounded-full border border-[#16C784]/15" />
-            <div className="absolute w-96 h-96 rounded-full border border-[#16C784]/10" />
-          </div>
-
-          {/* Topo do Radar */}
-          <div className="relative z-10 flex items-center justify-between px-7 pt-6">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#16C784] shadow-[0_0_10px_rgba(22,199,132,0.9)] animate-pulse" />
-              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-slate-600 dark:text-[#F5F8FC]">
-                Radar de Região
-              </h3>
-            </div>
-            <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-[#8290A5]">
-              Alcance: 15 km
-            </span>
-          </div>
-
-          {/* Área Central do Radar */}
-          <div className="relative z-10 flex-1 flex items-center justify-center px-7 py-6 min-h-[190px]">
-            {qtdAbertas > 0 ? (
-              <div className="relative h-[190px] w-full">
-                {missoesDisponiveis.slice(0, 6).map((m, i) => (
-                  <div
-                    key={m.id}
-                    className="absolute"
-                    style={{
-                      top: `${14 + i * 13}%`,
-                      left: `${12 + i * 14}%`,
-                    }}
-                  >
-                    <Link href={`/missoes/${m.id}`} className="group/marker relative block">
-                      <Target className="h-6 w-6 text-[#16C784] hover:scale-125 transition-transform drop-shadow-[0_0_10px_rgba(22,199,132,0.8)]" />
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-[#091321] border border-[#16C784]/40 px-3.5 py-2 rounded-xl opacity-0 group-hover/marker:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-xl pointer-events-none">
-                        <p className="text-xs font-bold text-[#F5F8FC]">{m.titulo}</p>
-                        <p className="text-[11px] font-bold text-[#16C784]">
-                          R$ {Number(m.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                    </Link>
-                  </div>
-                ))}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                  <div className="h-9 w-9 bg-sky-500/15 rounded-full flex items-center justify-center border border-sky-400/40">
-                    <div className="h-2.5 w-2.5 bg-sky-400 rounded-full shadow-[0_0_12px_rgba(56,189,248,1)]" />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center space-y-3 max-w-sm">
-                <div className="mx-auto h-12 w-12 rounded-2xl bg-[#16C784]/12 border border-[#16C784]/25 flex items-center justify-center text-[#16C784]">
-                  <Compass className="h-6 w-6" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-slate-900 dark:text-[#F5F8FC]">
-                    Nenhuma missão aberta no raio atual
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-[#8290A5]">
-                    Assim que novas oportunidades forem publicadas na região, elas aparecerão aqui em tempo real.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Rodapé do Radar */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-7 py-4 border-t border-slate-200/70 dark:border-white/[0.06] bg-slate-50/70 dark:bg-[#091321]/50">
-            <div className="flex items-center gap-2.5 min-w-0">
+        {/* Radar Regional em Tempo Real (Leaflet) */}
+        <div className="lg:col-span-8 flex flex-col gap-3">
+          <MissionsLiveMap
+            missoes={missoesDisponiveis}
+            userLocation={userCoords}
+            raioKm={user?.raioTrabalhoKm || 15}
+            heightClass="h-[340px]"
+            compacto
+            onAtivarGps={ativarGps}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3 px-2">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#8290A5]">
               <MapPin className="h-4 w-4 text-[#16C784] shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold text-slate-400 dark:text-[#8290A5] uppercase tracking-wider">
-                  Localização
-                </p>
-                <p className="text-xs font-semibold text-slate-700 dark:text-[#F5F8FC] truncate">
-                  {user?.endereco || 'Defina seu endereço no perfil'}
-                </p>
-              </div>
+              <span className="truncate">
+                {user?.endereco || (userCoords ? 'GPS ativo na sua região' : 'Ative o GPS para centralizar o radar em você')}
+              </span>
             </div>
             <Link
               href="/missoes"
-              className="h-9 px-4 rounded-xl bg-white dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.11] border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-[#F5F8FC] inline-flex items-center gap-2 transition-colors"
+              className="text-xs font-bold text-[#16C784] hover:text-[#54F5B0] inline-flex items-center gap-1 transition-colors"
             >
-              Ver missões
-              <ArrowRight className="h-3.5 w-3.5 text-[#16C784]" />
+              Abrir mapa completo
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>

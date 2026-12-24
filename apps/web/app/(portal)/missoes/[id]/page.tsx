@@ -20,11 +20,20 @@ import {
   Eye,
   FileCheck
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '../../../_lib/api';
+import { useSocket } from '../../../_hooks/useSocket';
 import { Botao } from '../../../_components/Botao';
 import { AlertaFeedback } from '../../../_components/AlertaFeedback';
 import { clsx } from 'clsx';
+import type { LatLng, PerfilRota } from '../../../_components/mapa/types';
+import { perfilParaOsrm } from '../../../_components/mapa/types';
+
+const MissionTrackingMap = dynamic(
+  () => import('../../../_components/mapa/MissionTrackingMap').then((m) => m.MissionTrackingMap),
+  { ssr: false, loading: () => <div className="h-[400px] rounded-3xl bg-[#101D30] animate-pulse" /> }
+);
 
 export default function DetalhesMissaoPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = use(paramsPromise);
@@ -39,6 +48,11 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [totalDuration, setTotalDuration] = useState<number>(0);
+  const [executorPos, setExecutorPos] = useState<LatLng | null>(null);
+  const [perfilRota, setPerfilRota] = useState<PerfilRota>('driving');
+  const [checkinLoading, setCheckinLoading] = useState(false);
+  const [chegadaEm, setChegadaEm] = useState<string | null>(null);
+  const socket = useSocket();
 
   // Load Data
   useEffect(() => {
@@ -53,6 +67,13 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
         setMissao(mdata);
         setUser(udata);
         setProvas(pdata);
+        setChegadaEm(mdata.chegadaExecutorEm ?? null);
+        if (udata?.modoTransporte) {
+          setPerfilRota(perfilParaOsrm(udata.modoTransporte));
+        }
+        if (typeof udata?.latitude === 'number' && typeof udata?.longitude === 'number' && udata.id === mdata.executorId) {
+          setExecutorPos({ latitude: udata.latitude, longitude: udata.longitude });
+        }
 
         if (mdata.prazo) {
           const deadline = new Date(mdata.prazo).getTime();
@@ -81,6 +102,102 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
     return () => clearInterval(timer);
   }, [missao, timeLeft]);
 
+  // Rastreamento GPS ao vivo via Socket.IO (Cliente + Executor)
+  useEffect(() => {
+    if (!socket || !missao || !user) return;
+    const isParticipante =
+      user.id === missao.clienteId || user.id === missao.executorId || user.tipo === 'ADMIN';
+    if (!isParticipante) return;
+
+    socket.emit('entrar_missao', missao.id);
+
+    const onPosicao = (dados: { missaoId: string; latitude: number; longitude: number }) => {
+      if (dados.missaoId === missao.id) {
+        setExecutorPos({ latitude: dados.latitude, longitude: dados.longitude });
+      }
+    };
+    const onCheckin = (dados: { missaoId: string; chegadaExecutorEm: string }) => {
+      if (dados.missaoId === missao.id) {
+        setChegadaEm(dados.chegadaExecutorEm);
+        setSucesso('Executor confirmou chegada ao local via GPS!');
+      }
+    };
+
+    socket.on('posicao_executor', onPosicao);
+    socket.on('checkin_executor', onCheckin);
+
+    return () => {
+      socket.emit('sair_missao', missao.id);
+      socket.off('posicao_executor', onPosicao);
+      socket.off('checkin_executor', onCheckin);
+    };
+  }, [socket, missao, user]);
+
+  // Transmissão GPS do Executor enquanto a missão está ACEITA / EM_EXECUCAO
+  useEffect(() => {
+    if (!socket || !missao || !user) return;
+    if (user.id !== missao.executorId) return;
+    if (!['ACEITA', 'EM_EXECUCAO'].includes(missao.status)) return;
+    if (!navigator.geolocation) return;
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const coords: LatLng = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        };
+        setExecutorPos(coords);
+        socket.emit('atualizar_posicao_missao', {
+          missaoId: missao.id,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [socket, missao, user]);
+
+  const handleCheckin = async () => {
+    if (!navigator.geolocation) {
+      setErro('Seu navegador não suporta GPS.');
+      return;
+    }
+    setCheckinLoading(true);
+    setErro(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await apiFetch<{ chegadaExecutorEm: string; distanciaMetros: number }>(
+            `/api/missoes/${params.id}/checkin`,
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+              }),
+            }
+          );
+          setChegadaEm(res.chegadaExecutorEm);
+          setSucesso(`Chegada confirmada (${res.distanciaMetros}m do local)!`);
+          const updated = await apiFetch<any>(`/api/missoes/${params.id}`);
+          setMissao(updated);
+        } catch (e: any) {
+          setErro(e?.message ?? 'Não foi possível confirmar a chegada.');
+        } finally {
+          setCheckinLoading(false);
+        }
+      },
+      () => {
+        setErro('Ative a permissão de localização para fazer check-in.');
+        setCheckinLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
   const handleUploadProva = async () => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -99,9 +216,24 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
           });
           const { url } = await uploadRes.json();
 
+          // Tenta anexar coordenadas GPS à evidência (antifraude)
+          const coordsProva = await new Promise<LatLng | null>((resolve) => {
+            if (!navigator.geolocation) return resolve(executorPos);
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+              () => resolve(executorPos),
+              { enableHighAccuracy: true, timeout: 5000 }
+            );
+          });
+
           const novaProva = await apiFetch(`/api/missoes/${params.id}/provas`, {
             method: 'POST',
-            body: JSON.stringify({ url, tipo: 'FOTO', comentario: 'Prova de conclusão.' })
+            body: JSON.stringify({
+              url,
+              tipo: 'FOTO',
+              comentario: 'Prova de conclusão.',
+              ...(coordsProva ? { latitude: coordsProva.latitude, longitude: coordsProva.longitude } : {}),
+            })
           });
 
           setProvas(prev => [novaProva, ...prev]);
@@ -240,16 +372,36 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-          {/* Tactical Radar HUD */}
-          <div className="aspect-square bg-zinc-100 dark:bg-zinc-900 rounded-[3.5rem] border border-zinc-200 dark:border-white/5 relative overflow-hidden group shadow-2xl shadow-zinc-200/50 dark:shadow-none">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.1)_0%,transparent_70%)]" />
-            <div className="absolute inset-0 origin-center animate-[spin_4s_linear_infinite] bg-gradient-to-r from-emerald-500/10 to-transparent w-1/2 h-1/2 left-1/2 top-1/2" />
-            <div className="absolute top-1/3 left-1/4 animate-bounce">
-              <Target className="h-8 w-8 text-emerald-500 drop-shadow-[0_0_10px_rgba(16,185,129,1)]" />
-            </div>
-            <div className="absolute bottom-10 left-10 right-10 p-6 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl rounded-[2rem] border border-zinc-200 dark:border-white/10">
-               <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Instruções Táticas</p>
-               <p className="text-xs font-bold text-zinc-900 dark:text-white mt-1">{missao.descricao || 'Sem instruções adicionais.'}</p>
+          {/* Mapa GPS ao Vivo + Melhor Rota (Leaflet + OSRM) */}
+          <div className="space-y-4">
+            <MissionTrackingMap
+              destino={
+                typeof missao.latitude === 'number' && typeof missao.longitude === 'number'
+                  ? { latitude: missao.latitude, longitude: missao.longitude }
+                  : null
+              }
+              origem={
+                typeof missao.origemLatitude === 'number' && typeof missao.origemLongitude === 'number'
+                  ? { latitude: missao.origemLatitude, longitude: missao.origemLongitude }
+                  : null
+              }
+              executorPos={executorPos}
+              perfilRota={perfilRota}
+              onChangePerfil={setPerfilRota}
+              emDeslocamentoAoVivo={['ACEITA', 'EM_EXECUCAO'].includes(missao.status)}
+              chegadaConfirmadaEm={chegadaEm}
+              podeFazerCheckin={isAssigned && ['ACEITA', 'EM_EXECUCAO'].includes(missao.status)}
+              onCheckin={handleCheckin}
+              checkinLoading={checkinLoading}
+              heightClass="h-[380px]"
+            />
+            <div className="p-5 bg-white dark:bg-[#101D30]/85 rounded-2xl border border-slate-200/80 dark:border-white/[0.07]">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-[#8290A5]">
+                Instruções da Missão
+              </p>
+              <p className="text-sm font-medium text-slate-800 dark:text-[#F5F8FC] mt-1 leading-relaxed">
+                {missao.descricao || 'Sem instruções adicionais.'}
+              </p>
             </div>
           </div>
 

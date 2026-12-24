@@ -113,24 +113,62 @@ export async function GET(req: NextRequest) {
 
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
-    const payload = itens.map((m) => ({
-      id: m.id,
-      titulo: m.titulo,
-      descricao: m.descricao,
-      valor: m.valor,
-      status: m.status,
-      urgente: m.urgente,
-      prazo: m.prazo,
-      categoriaId: m.categoriaId,
-      categoria: m.categoria,
-      clienteId: m.clienteId,
-      cliente: m.cliente,
-      executorId: m.executorId,
-      latitude: m.latitude,
-      longitude: m.longitude,
-      endereco: m.endereco,
-      criadoEm: m.criadoEm,
-    }));
+    const hasOrigin =
+      typeof latNum === 'number' &&
+      Number.isFinite(latNum) &&
+      typeof lngNum === 'number' &&
+      Number.isFinite(lngNum);
+
+    // Deslocamento determinístico ~350m para privacidade de missões ABERTAS no mapa público
+    const desfocarCoordenada = (id: string, lat: number, lng: number) => {
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) {
+        hash = (hash * 31 + id.charCodeAt(i)) % 10000;
+      }
+      const angulo = (hash / 10000) * Math.PI * 2;
+      const raioGraus = 0.0028; // ~310m
+      return {
+        latitude: Number((lat + Math.sin(angulo) * raioGraus).toFixed(5)),
+        longitude: Number((lng + Math.cos(angulo) * raioGraus).toFixed(5)),
+      };
+    };
+
+    const payload = itens.map((m) => {
+      const dist =
+        hasOrigin && typeof m.latitude === 'number' && typeof m.longitude === 'number'
+          ? distanciaKm({ latitude: latNum!, longitude: lngNum! }, { latitude: m.latitude, longitude: m.longitude })
+          : null;
+
+      const coordsPublicas =
+        m.status === 'ABERTA' && typeof m.latitude === 'number' && typeof m.longitude === 'number'
+          ? desfocarCoordenada(m.id, m.latitude, m.longitude)
+          : { latitude: m.latitude, longitude: m.longitude };
+
+      return {
+        id: m.id,
+        titulo: m.titulo,
+        descricao: m.descricao,
+        valor: m.valor,
+        status: m.status,
+        urgente: m.urgente,
+        prazo: m.prazo,
+        categoriaId: m.categoriaId,
+        categoria: m.categoria,
+        clienteId: m.clienteId,
+        cliente: m.cliente,
+        executorId: m.executorId,
+        latitude: coordsPublicas.latitude,
+        longitude: coordsPublicas.longitude,
+        origemLatitude: m.origemLatitude ?? null,
+        origemLongitude: m.origemLongitude ?? null,
+        origemEndereco: m.origemEndereco ?? null,
+        distanciaEstimadaKm: m.distanciaEstimadaKm ?? null,
+        distanciaKm: dist,
+        localizacaoAproximada: m.status === 'ABERTA',
+        endereco: m.endereco,
+        criadoEm: m.criadoEm,
+      };
+    });
 
     return NextResponse.json(payload, {
       status: 200,

@@ -23,8 +23,15 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { clsx } from 'clsx';
+import dynamic from 'next/dynamic';
 import { apiFetch } from '../../../_lib/api';
 import { AddBalanceModal } from '../../carteira/_components/AddBalanceModal';
+import type { LatLng, RotaCalculada } from '../../../_components/mapa/types';
+
+const LocationPickerMap = dynamic(
+  () => import('../../../_components/mapa/LocationPickerMap').then((m) => m.LocationPickerMap),
+  { ssr: false, loading: () => <div className="h-[300px] rounded-2xl bg-slate-200 dark:bg-[#101D30] animate-pulse" /> }
+);
 
 const schema = z.object({
   titulo: z.string().min(10, 'O título deve ter pelo menos 10 caracteres'),
@@ -61,6 +68,10 @@ export default function CriarMissaoPage() {
   const [pixFaltante, setPixFaltante] = useState<number>(0);
   const [pendingMission, setPendingMission] = useState<Formulario | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [destinoCoords, setDestinoCoords] = useState<LatLng | null>(null);
+  const [origemCoords, setOrigemCoords] = useState<LatLng | null>(null);
+  const [comColetaEntrega, setComColetaEntrega] = useState(false);
+  const [rotaPreview, setRotaPreview] = useState<RotaCalculada | null>(null);
 
   const {
     register,
@@ -91,6 +102,17 @@ export default function CriarMissaoPage() {
             setValue('bairro', data.bairro);
             setValue('cidade', `${data.localidade} - ${data.uf}`);
             setFocus('numero');
+            // Geocodifica automaticamente para posicionar o pin no mapa
+            const consulta = `${data.logradouro}, ${data.bairro}, ${data.localidade}, ${data.uf}, Brasil`;
+            apiFetch<Array<{ latitude: number; longitude: number }>>(
+              `/api/geo/geocode?q=${encodeURIComponent(consulta)}`
+            )
+              .then((res) => {
+                if (Array.isArray(res) && res[0]) {
+                  setDestinoCoords({ latitude: res[0].latitude, longitude: res[0].longitude });
+                }
+              })
+              .catch(() => {});
           }
         } catch (e) {
           console.error('Erro ao buscar CEP:', e);
@@ -128,6 +150,18 @@ export default function CriarMissaoPage() {
     setFiles(prev => prev.filter((_, i) => i !== index));
   };
 
+  useEffect(() => {
+    if (!comColetaEntrega || !origemCoords || !destinoCoords) {
+      setRotaPreview(null);
+      return;
+    }
+    apiFetch<RotaCalculada>(
+      `/api/geo/rota?origLat=${origemCoords.latitude}&origLng=${origemCoords.longitude}&destLat=${destinoCoords.latitude}&destLng=${destinoCoords.longitude}&perfil=driving`
+    )
+      .then(setRotaPreview)
+      .catch(() => setRotaPreview(null));
+  }, [comColetaEntrega, origemCoords, destinoCoords]);
+
   const publicarMissao = async (valores: Formulario) => {
     setSubmitError(null);
     await apiFetch('/api/missoes', {
@@ -138,6 +172,11 @@ export default function CriarMissaoPage() {
         categoriaId: valores.categoriaId,
         valor: Number(valores.valor),
         endereco: `${valores.endereco}, ${valores.bairro}, ${valores.cidade}`,
+        latitude: destinoCoords?.latitude,
+        longitude: destinoCoords?.longitude,
+        origemLatitude: comColetaEntrega ? origemCoords?.latitude : undefined,
+        origemLongitude: comColetaEntrega ? origemCoords?.longitude : undefined,
+        distanciaEstimadaKm: rotaPreview?.distanciaKm,
         numero: valores.numero,
         complemento: valores.complemento,
         referencia: valores.referencia,
@@ -453,6 +492,45 @@ export default function CriarMissaoPage() {
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* Mapa Interativo GPS (Leaflet) */}
+                <div className="pt-6 border-t border-zinc-100 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-5 w-5 text-emerald-500" />
+                      <h3 className="font-black uppercase tracking-widest text-xs text-zinc-500">
+                        Confirmar Posição no Mapa (GPS)
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setComColetaEntrega((v) => !v)}
+                      className={clsx(
+                        'px-3.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors',
+                        comColetaEntrega
+                          ? 'bg-sky-500/15 text-sky-600 border-sky-400/50'
+                          : 'bg-zinc-50 text-zinc-500 border-zinc-200 hover:border-emerald-400'
+                      )}
+                    >
+                      {comColetaEntrega ? '✓ Rota Coleta → Entrega ativa' : '+ Adicionar ponto de coleta (A → B)'}
+                    </button>
+                  </div>
+
+                  <LocationPickerMap
+                    destino={destinoCoords}
+                    origem={origemCoords}
+                    mostrarOrigem={comColetaEntrega}
+                    onChangeDestino={setDestinoCoords}
+                    onChangeOrigem={setOrigemCoords}
+                    rota={rotaPreview}
+                  />
+
+                  {rotaPreview && (
+                    <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-xl">
+                      Rota estimada: <strong>{rotaPreview.distanciaKm.toFixed(1).replace('.', ',')} km</strong> (~{rotaPreview.duracaoMin} min de moto/carro). Use essa referência para definir um valor justo.
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-zinc-100">

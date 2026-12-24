@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 
 /* ================================
    🎨 DESIGN TOKENS (padrão escalável)
@@ -177,4 +179,158 @@ body {
 
 .animate-shake {
   animation: shake 0.2s ease-in-out 0s 2;
+}
+
+/* ================================
+   🗺️ LEAFLET / TRAMPOS GPS PINS
+================================ */
+.leaflet-container {
+  font-family: Inter, system-ui, sans-serif;
+  background: #091321;
+  z-index: 0;
+}
+
+.trampos-div-icon {
+  background: transparent;
+  border: none;
+}
+
+.trampos-pin-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.trampos-pin-wrapper:hover,
+.trampos-pin-wrapper.is-selected {
+  transform: scale(1.12) translateY(-2px);
+  z-index: 999;
+}
+
+.trampos-pin-badge {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 2px solid;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  letter-spacing: -0.02em;
+}
+
+.trampos-pin-tip {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid;
+  margin-top: -1px;
+}
+
+.trampos-pin-pulse {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: rgba(239, 68, 68, 0.35);
+  animation: tramposPulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.trampos-user-dot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trampos-user-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.25);
+  border: 1.5px solid rgba(56, 189, 248, 0.6);
+  animation: tramposPulse 2.2s ease-out infinite;
+}
+
+.trampos-user-core {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #38BDF8;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+}
+
+.trampos-executor-pin {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trampos-executor-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(22, 199, 132, 0.25);
+  animation: tramposPulse 1.6s ease-out infinite;
+}
+
+.trampos-executor-core {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: #16C784;
+  color: #091321;
+  border: 2px solid #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  box-shadow: 0 6px 18px rgba(22, 199, 132, 0.55);
+}
+
+.trampos-point-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px 9999px 9999px 0;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.trampos-point-pin span {
+  transform: rotate(45deg);
+  font-size: 12px;
+  font-weight: 900;
+  color: #091321;
+}
+
+.trampos-cluster-pin {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: rgba(22, 199, 132, 0.92);
+  color: #091321;
+  border: 3px solid rgba(9, 19, 33, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(22, 199, 132, 0.45);
+}
+
+@keyframes tramposPulse {
+  0% { transform: scale(0.8); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
 }
