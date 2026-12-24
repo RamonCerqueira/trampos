@@ -13,13 +13,10 @@ interface LeafletMapBaseProps {
   interactive?: boolean;
 }
 
-const DARK_TILES =
-  process.env.NEXT_PUBLIC_MAP_TILE_DARK_URL ||
-  'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const LIGHT_TILES =
-  process.env.NEXT_PUBLIC_MAP_TILE_LIGHT_URL ||
-  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO';
+const DEFAULT_TILES =
+  process.env.NEXT_PUBLIC_MAP_TILE_URL ||
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 export function LeafletMapBase({
   center,
@@ -31,7 +28,6 @@ export function LeafletMapBase({
 }: LeafletMapBaseProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileRef = useRef<L.TileLayer | null>(null);
   const { resolvedTheme } = useTheme();
 
   useEffect(() => {
@@ -51,15 +47,12 @@ export function LeafletMapBase({
       L.control.zoom({ position: 'bottomright' }).addTo(map);
     }
 
-    const url = resolvedTheme === 'light' ? LIGHT_TILES : DARK_TILES;
-    const tile = L.tileLayer(url, {
+    L.tileLayer(DEFAULT_TILES, {
       attribution: ATTRIBUTION,
       maxZoom: 19,
-      subdomains: 'abcd',
     }).addTo(map);
 
     mapRef.current = map;
-    tileRef.current = tile;
 
     if (onMoveEnd) {
       map.on('moveend', () => {
@@ -78,17 +71,14 @@ export function LeafletMapBase({
       clearTimeout(resizeTimer);
       map.remove();
       mapRef.current = null;
-      tileRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Troca automática de tiles ao alternar Claro / Escuro
-  useEffect(() => {
-    if (!tileRef.current) return;
-    const nextUrl = resolvedTheme === 'light' ? LIGHT_TILES : DARK_TILES;
-    tileRef.current.setUrl(nextUrl);
-  }, [resolvedTheme]);
-
-  return <div ref={containerRef} className={className} />;
+  return (
+    <div
+      ref={containerRef}
+      className={`${className} ${resolvedTheme === 'light' ? 'trampos-map-light' : 'trampos-map-dark'}`}
+    />
+  );
 }
