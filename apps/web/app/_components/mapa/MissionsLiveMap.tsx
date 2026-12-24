@@ -14,6 +14,7 @@ interface MissionsLiveMapProps {
   raioKm?: number;
   heightClass?: string;
   compacto?: boolean;
+  highlightedId?: string | null;
   onAtivarGps?: () => void;
   onBuscarArea?: (centro: LatLng) => void;
 }
@@ -24,6 +25,7 @@ export function MissionsLiveMap({
   raioKm = 15,
   heightClass = 'h-[560px]',
   compacto = false,
+  highlightedId = null,
   onAtivarGps,
   onBuscarArea,
 }: MissionsLiveMapProps) {
@@ -95,8 +97,10 @@ export function MissionsLiveMap({
       const pos: [number, number] = [m.latitude, m.longitude];
       bounds.push(pos);
 
+      const isAtiva = selecionada?.id === m.id || highlightedId === m.id;
       const marker = L.marker(pos, {
-        icon: criarPinMissao(m.valor, m.urgente, selecionada?.id === m.id),
+        icon: criarPinMissao(m.valor, m.urgente, isAtiva),
+        zIndexOffset: isAtiva ? 700 : 0,
       });
 
       marker.on('click', () => {
@@ -107,10 +111,10 @@ export function MissionsLiveMap({
       layerGroup.addLayer(marker);
     });
 
-    if (!userLocation && bounds.length > 0 && !selecionada) {
+    if (!userLocation && bounds.length > 0 && !selecionada && !highlightedId) {
       map.fitBounds(L.latLngBounds(bounds), { padding: [50, 50], maxZoom: 14 });
     }
-  }, [missoes, selecionada, userLocation]);
+  }, [missoes, selecionada, highlightedId, userLocation]);
 
   const centralizarNoUsuario = () => {
     if (userLocation && mapRef.current) {
