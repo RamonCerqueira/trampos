@@ -119,7 +119,7 @@ export default function CadastroPage() {
         <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#54F5B0]/8 rounded-full blur-[120px] pointer-events-none" />
 
         <Link href="/" className="relative z-10 w-fit">
-          <BrandLogo size="md" className="text-white" />
+          <BrandLogo size="md" tone="light" />
         </Link>
 
         <div className="relative z-10 space-y-8">
@@ -156,7 +156,7 @@ export default function CadastroPage() {
         <div className="w-full max-w-xl space-y-7">
           <div className="flex items-center justify-between lg:hidden">
             <Link href="/">
-              <BrandLogo size="md" className="text-white" />
+              <BrandLogo size="md" tone="light" />
             </Link>
             <Link
               href="/"

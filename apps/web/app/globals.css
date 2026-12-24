@@ -38,8 +38,10 @@
 /* ================================
    🧱 BASE GLOBAL
 ================================ */
-* {
-  border-color: rgb(var(--color-border));
+@layer base {
+  * {
+    border-color: rgb(var(--color-border));
+  }
 }
 
 body {

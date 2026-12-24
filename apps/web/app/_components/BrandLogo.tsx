@@ -7,9 +7,10 @@ interface BrandLogoProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showText?: boolean;
+  tone?: 'auto' | 'light';
 }
 
-export function BrandLogo({ className, size = 'md', showText = true }: BrandLogoProps) {
+export function BrandLogo({ className, size = 'md', showText = true, tone = 'auto' }: BrandLogoProps) {
   const sizes = {
     sm: { img: 24, text: 'text-xl' },
     md: { img: 36, text: 'text-3xl' },
@@ -40,8 +41,12 @@ export function BrandLogo({ className, size = 'md', showText = true }: BrandLogo
       </div>
 
       {showText && (
-        <span className={`${sizes[size].text} font-black text-zinc-900 dark:text-white tracking-tighter uppercase leading-none`}>
-          Trampos<span className="text-emerald-600">.</span>
+        <span
+          className={`${sizes[size].text} font-black ${
+            tone === 'light' ? 'text-[#F5F8FC]' : 'text-zinc-900 dark:text-white'
+          } tracking-tighter uppercase leading-none`}
+        >
+          Trampos<span className="text-[#16C784]">.</span>
         </span>
       )}
     </div>

@@ -60,7 +60,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-[#54F5B0]/8 rounded-full blur-[120px] pointer-events-none" />
 
         <Link href="/" className="relative z-10 inline-flex items-center gap-3 w-fit">
-          <BrandLogo size="lg" className="text-white" />
+          <BrandLogo size="lg" tone="light" />
         </Link>
 
         <div className="relative z-10 space-y-6 max-w-md">
@@ -103,7 +103,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-8">
           <div className="flex items-center justify-between md:hidden pb-2">
             <Link href="/">
-              <BrandLogo size="md" className="text-white" />
+              <BrandLogo size="md" tone="light" />
             </Link>
             <Link
               href="/"
