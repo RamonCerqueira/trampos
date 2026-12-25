@@ -1,5 +1,6 @@
 'use client';
 
+import { Visibilidade } from './Visibilidade';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -243,10 +244,12 @@ export default function PerfilPage() {
         </div>
       )}
 
+      {user.tipo!=='ADMIN'&&<Visibilidade capa={bannerUrl=>setUser(prev=>prev?{...prev,bannerUrl}:prev)}/>}
       {/* Hero do Perfil */}
       <div className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#101D30]/90 border border-slate-200/80 dark:border-white/[0.07] shadow-sm dark:shadow-2xl dark:shadow-black/30">
         {/* Banner sutil Deep Navy + Emerald glow */}
         <div className="relative h-32 md:h-40 bg-gradient-to-r from-[#091321] via-[#0F2438] to-[#0B1E2E] overflow-hidden">
+          {user.bannerUrl && <img src={user.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover"/>}
           <div className="absolute -top-16 right-10 w-64 h-64 bg-[#16C784]/20 blur-[80px] rounded-full pointer-events-none" />
           <div className="absolute inset-0 bg-[linear-gradient(rgba(22,199,132,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(22,199,132,0.04)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
         </div>
@@ -318,13 +321,13 @@ export default function PerfilPage() {
               <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#F5F8FC]">
                 {user.tipo === 'EXECUTOR' ? 'AGENTE' : user.tipo}
               </span>
-              <Link
+              {user.tipo!=='ADMIN' && <Link
                 href={`/perfil/${user.id}`}
                 className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#16C784]/12 hover:bg-[#16C784]/20 border border-[#16C784]/30 text-[#16C784] text-xs font-bold transition-colors"
               >
                 Ver público
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              </Link>}
               <Link
                 href="/configuracoes"
                 className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.11] text-slate-700 dark:text-[#F5F8FC] text-xs font-semibold transition-colors"
@@ -344,7 +347,7 @@ export default function PerfilPage() {
               <div>
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-[#8290A5]">Reputação</p>
                 <p className="text-lg font-black text-slate-900 dark:text-[#F5F8FC] tabular-nums">
-                  {user.reputacao ? Number(user.reputacao).toFixed(1) : '5.0'} / 5.0
+                  {user.reputacao ? Number(user.reputacao).toFixed(1)+' / 5' : 'Sem avaliações'}
                 </p>
               </div>
             </div>

@@ -138,6 +138,8 @@ model Categoria {
 }
 
 model Missao {
+  exclusivaParaId String?
+  @@index([exclusivaParaId, status])
   id           String            @id @default(uuid())
   titulo       String
   descricao    String
@@ -384,4 +386,93 @@ enum TipoTransacao {
   PAGAMENTO_MISSAO
   RECEBIMENTO_MISSAO
   ESTORNO
+}
+
+model ContaConnect {
+  usuarioId String @id
+  destino String @unique
+  automatico Boolean @default(false)
+  minimo Int @default(5000)
+  @@map("trampos_connect")
+}
+
+model RepasseConnect {
+  id String @id
+  usuarioId String
+  destino String
+  centavos Int
+  estado String @default("RESERVADO")
+  transferencia String? @unique
+  criadoEm DateTime @default(now())
+  @@index([usuarioId,estado])
+  @@map("trampos_repasses")
+}
+
+model DepositoStripe {
+  id String @id
+  usuarioId String
+  centavos Int
+  pago Boolean @default(false)
+  criadoEm DateTime @default(now())
+  @@map("trampos_pix")
+}
+
+model Chamado {
+  numero Int @id @default(autoincrement())
+  autorId String
+  assunto String
+  categoria String
+  estado String @default("ABERTO")
+  referencia String?
+  criadoEm DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  mensagens RespostaSuporte[]
+  @@index([autorId,atualizadoEm])
+  @@index([estado,atualizadoEm])
+  @@map("trampos_chamados")
+}
+model RespostaSuporte {
+  id Int @id @default(autoincrement())
+  chamadoId Int
+  chamado Chamado @relation(fields:[chamadoId],references:[numero])
+  autorId String
+  equipe Boolean
+  texto String
+  criadoEm DateTime @default(now())
+  @@index([chamadoId,id])
+  @@map("trampos_respostas")
+}
+model Bloqueio {
+  autorId String
+  alvoId String
+  criadoEm DateTime @default(now())
+  @@id([autorId,alvoId])
+  @@index([alvoId])
+  @@map("trampos_bloqueios")
+}
+model PreferenciaPublica {
+  apelido String? @unique
+  disponivel Boolean @default(true)
+  usuarioId String @id
+  visivel Boolean @default(true)
+  especialidades String @default("")
+  @@map("trampos_perfis_publicos")
+}
+
+model FotoTrabalho {
+  id String @id @default(uuid())
+  autorId String
+  legenda String
+  imagem Bytes
+  criadoEm DateTime @default(now())
+  @@index([autorId,criadoEm])
+  @@map("trampos_portfolio")
+}
+
+model AgenteFavorito {
+  clienteId String
+  agenteId String
+  criadoEm DateTime @default(now())
+  @@id([clienteId,agenteId])
+  @@map("trampos_favoritos")
 }

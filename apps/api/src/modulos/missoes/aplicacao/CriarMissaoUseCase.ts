@@ -11,7 +11,7 @@ export const schemaCriarMissao = z.object({
   titulo: z.string().min(3),
   descricao: z.string().min(10),
   categoriaId: z.string().uuid(),
-  valor: z.number().min(10, { message: 'O valor mínimo da missão é R$ 10,00' }),
+  exclusivaParaId:z.string().uuid().optional(),valor: z.number().min(10, { message: 'O valor mínimo da missão é R$ 10,00' }),
   prazo: z.coerce.date().optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
@@ -127,6 +127,7 @@ export class CriarMissaoUseCase {
 
     // Transação para garantir consistência entre criação da missão e débito no saldo
     await clientePrisma.$transaction([
+...(dados.exclusivaParaId?[clientePrisma.notificacao.create({data:{usuarioId:dados.exclusivaParaId,tipo:"CONVITE",titulo:"Proposta exclusiva",mensagem:"Confira a proposta "+missao.id}})]:[]),
       clientePrisma.missao.create({
         data: {
           id: missao.id,
@@ -136,7 +137,7 @@ export class CriarMissaoUseCase {
           status: 'ABERTA',
           prazo: missao.props.prazo,
           categoriaId: missao.props.categoriaId,
-          clienteId: missao.props.clienteId,
+          clienteId: missao.props.clienteId,exclusivaParaId:dados.exclusivaParaId,
           latitude: missao.props.latitude,
           longitude: missao.props.longitude,
           origemLatitude: missao.props.origemLatitude,
@@ -172,7 +173,7 @@ export class CriarMissaoUseCase {
         },
       }),
       clientePrisma.carteiraUsuario.update({
-        where: { id: carteira.id },
+        where: { id: carteira.id, saldo: { gte: valorTotalDebito } },
         data: { saldo: { decrement: valorTotalDebito } }
       }),
       clientePrisma.transacaoCarteira.create({
@@ -191,7 +192,7 @@ export class CriarMissaoUseCase {
       nome: EVENTOS.missaoCriada,
       ocorridoEm: new Date(),
       dados: { 
-        missaoId: missao.id, 
+        missaoId: missao.id,exclusivaParaId:dados.exclusivaParaId, 
         clienteId: entrada.clienteId, 
         categoriaId: dados.categoriaId,
         latitude: dados.latitude,

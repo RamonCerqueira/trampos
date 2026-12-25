@@ -17,7 +17,7 @@ export interface MissaoProps {
   status: StatusMissao;
   prazo?: Date | null;
   categoriaId: string;
-  clienteId: string;
+  clienteId: string; exclusivaParaId?:string|null;
   executorId?: string | null;
   latitude?: number | null;
   longitude?: number | null;

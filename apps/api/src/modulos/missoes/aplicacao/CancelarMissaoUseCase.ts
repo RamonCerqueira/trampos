@@ -11,7 +11,9 @@ export class CancelarMissaoUseCase {
       throw new Error('Missão já finalizada não pode ser cancelada.');
     }
 
-    const pode =
+    const recusa=missao.props.status==='ABERTA'&&missao.props.exclusivaParaId===entrada.usuarioId;
+const devolucao=missao.props.exclusivaParaId&&missao.props.status==='ABERTA'?missao.props.valorTotalCobrado||missao.props.valor:missao.props.valor;
+const pode = recusa||
       entrada.tipoUsuario === 'ADMIN' ||
       missao.props.clienteId === entrada.usuarioId ||
       missao.props.executorId === entrada.usuarioId;
@@ -19,9 +21,9 @@ export class CancelarMissaoUseCase {
     if (!pode) throw new Error('Sem permissão para cancelar esta missão.');
 
     // Transação: Cancelar e Reembolsar
-    await clientePrisma.$transaction([
+    await clientePrisma.$transaction([...(recusa?[clientePrisma.notificacao.create({data:{usuarioId:missao.props.clienteId,tipo:"CONVITE",titulo:"Proposta recusada",mensagem:"Reserva devolvida para a missão "+missao.id}})]:[]),
       clientePrisma.missao.update({
-        where: { id: missao.id },
+        where: { id: missao.id, status: missao.props.status },
         data: { 
           status: 'CANCELADA',
           historico: {
@@ -35,12 +37,12 @@ export class CancelarMissaoUseCase {
       }),
       clientePrisma.carteiraUsuario.update({
         where: { usuarioId: missao.props.clienteId },
-        data: { saldo: { increment: missao.props.valor } }
+        data: { saldo: { increment: devolucao } }
       }),
       clientePrisma.transacaoCarteira.create({
         data: {
           carteiraId: (await clientePrisma.carteiraUsuario.findUnique({ where: { usuarioId: missao.props.clienteId } }))!.id,
-          valor: missao.props.valor,
+          valor: devolucao,
           tipo: 'ESTORNO',
           descricao: `Estorno por cancelamento da missão: ${missao.props.titulo}`
         }

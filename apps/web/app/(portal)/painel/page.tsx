@@ -1,5 +1,6 @@
 'use client';
 
+import { useGps } from '../../_lib/useGps';
 import { useState, useEffect } from 'react';
 import {
   TrendingUp,
@@ -42,7 +43,7 @@ export default function PainelPage() {
   });
   const [loading, setLoading] = useState(true);
   const [showPerformance, setShowPerformance] = useState(false);
-  const [userCoords, setUserCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const { posicao:userCoords, aviso, localizar } = useGps();
   const socket = useSocket();
 
   useEffect(() => {
@@ -58,9 +59,6 @@ export default function PainelPage() {
         const feedList = Array.isArray(feedData) ? feedData : (feedData?.itens ?? []);
 
         setUser(userData);
-        if (typeof userData?.latitude === 'number' && typeof userData?.longitude === 'number') {
-          setUserCoords({ latitude: userData.latitude, longitude: userData.longitude });
-        }
         setBalance((balanceData?.saldo ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }));
         setMissoesDisponiveis(feedList.filter((m: any) => m.status === 'ABERTA'));
 
@@ -111,21 +109,7 @@ export default function PainelPage() {
     };
   }, [socket]);
 
-  const ativarGps = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-        setUserCoords(coords);
-        apiFetch('/api/usuarios/localizacao', {
-          method: 'PATCH',
-          body: JSON.stringify(coords),
-        }).catch(() => {});
-      },
-      () => {},
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
-  };
+  const ativarGps = () => localizar(true);
 
   if (loading) {
     return (
@@ -218,8 +202,8 @@ export default function PainelPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 px-2">
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#8290A5]">
               <MapPin className="h-4 w-4 text-[#16C784] shrink-0" />
-              <span className="truncate">
-                {user?.endereco || (userCoords ? 'GPS ativo na sua região' : 'Ative o GPS para centralizar o radar em você')}
+              <span role="status">
+                {aviso}
               </span>
             </div>
             <Link

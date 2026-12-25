@@ -64,7 +64,7 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
           apiFetch<any[]>(`/api/missoes/${params.id}/provas`)
         ]);
         
-        setMissao(mdata);
+        setMissao({...mdata.props,...mdata});
         setUser(udata);
         setProvas(pdata);
         setChegadaEm(mdata.chegadaExecutorEm ?? null);
@@ -355,6 +355,10 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
             <h1 className="text-5xl font-black tracking-tighter uppercase leading-none break-words">
               {missao.titulo}
             </h1>
+              <div className="flex flex-wrap gap-3 text-sm text-emerald-700 dark:text-emerald-300">
+              {missao.clienteId&&<a className="underline" href={'/perfil/'+missao.clienteId}>Contratante · {missao.cliente?.nome}</a>}
+              {missao.executorId&&<a className="underline" href={'/perfil/'+missao.executorId}>Agente · {missao.executor?.nome}</a>}
+              <a className="underline" href={'/suporte?novo=1&categoria=Missões&ref='+missao.id}>Pedir ajuda</a></div>
             <div className="flex flex-wrap items-center gap-6">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500">
                 <MapPin className="h-5 w-5 text-emerald-500" />
@@ -539,11 +543,13 @@ export default function DetalhesMissaoPage({ params: paramsPromise }: { params: 
           </div>
         </div>
 
-        {/* Action Hub */}
+        {missao.status==='ACEITA'&&isAssigned&&<Botao variante="esmeralda" loading={loading} onClick={async()=>{setLoading(true);try{await apiFetch('/api/missoes/'+params.id+'/iniciar',{method:'POST'});location.reload()}catch(e){setErro((e as Error).message);setLoading(false)}}}>Iniciar missão</Botao>}
+{/* Action Hub */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {missao.status === 'DISPONIVEL' && isExecutor && (
+          {missao.exclusivaParaId&&['ABERTA','DISPONIVEL'].includes(missao.status)&&<button onClick={async()=>{if(!confirm("Cancelar a proposta e devolver a reserva ao contratante?"))return;try{await apiFetch('/api/missoes/'+params.id+'/cancelar',{method:'POST'});location.href='/missoes'}catch(e){setErro((e as Error).message)}}}>{isExecutor?'Recusar proposta':'Cancelar proposta'}</button>}
+          {['ABERTA','DISPONIVEL'].includes(missao.status) && isExecutor && (
              <Botao onClick={handleAceitar} loading={loading} variante="esmeralda" className="h-20 rounded-3xl text-xs gap-3 md:col-span-2">
-                <Play className="h-5 w-5" /> Aceitar e Iniciar
+                <Play className="h-5 w-5" /> Aceitar missão
              </Botao>
           )}
 

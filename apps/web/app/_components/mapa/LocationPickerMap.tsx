@@ -151,7 +151,7 @@ export function LocationPickerMap({
   }, [rota]);
 
   const usarMeuGps = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) return window.alert('Localização indisponível.');
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -167,8 +167,8 @@ export function LocationPickerMap({
         mapRef.current?.setView([novo.latitude, novo.longitude], 16, { animate: true });
         setGpsLoading(false);
       },
-      () => setGpsLoading(false),
-      { enableHighAccuracy: true, timeout: 8000 }
+      erro => { setGpsLoading(false); window.alert(erro.code === 1 ? 'Permita o acesso à localização no navegador.' : 'GPS indisponível. Selecione o ponto no mapa.'); },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
     );
   };
 

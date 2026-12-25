@@ -6,7 +6,14 @@ export interface EventoDominio {
 
 type Handler = (evento: EventoDominio) => Promise<void> | void;
 
-const handlersPorNome = new Map<string, Handler[]>();
+// O servidor customizado e as rotas do Next carregam cópias distintas deste módulo.
+const runtime = globalThis as typeof globalThis & {
+  tramposEventos?: { configurado: boolean; handlers: Map<string, Handler[]> };
+};
+export const eventos = runtime.tramposEventos ??= {
+  configurado: false, handlers: new Map<string, Handler[]>(),
+};
+const handlersPorNome = eventos.handlers;
 
 export function registrarHandler(nomeEvento: string, handler: Handler) {
   const atuais = handlersPorNome.get(nomeEvento) ?? [];

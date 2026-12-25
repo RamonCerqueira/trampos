@@ -59,6 +59,12 @@ export function MissionsLiveMap({
     const map = mapRef.current;
     if (!map) return;
 
+    if (!userLocation) {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      circleRef.current?.remove();
+      circleRef.current = null;
+    }
     if (userLocation) {
       const pos: [number, number] = [userLocation.latitude, userLocation.longitude];
       if (!userMarkerRef.current) {
@@ -82,6 +88,10 @@ export function MissionsLiveMap({
       }
     }
   }, [userLocation, raioKm]);
+
+  useEffect(() => {
+    if (userLocation) mapRef.current?.setView([userLocation.latitude,userLocation.longitude],13);
+  },[userLocation]);
 
   // Atualiza pins das missões
   useEffect(() => {
@@ -116,13 +126,7 @@ export function MissionsLiveMap({
     }
   }, [missoes, selecionada, highlightedId, userLocation]);
 
-  const centralizarNoUsuario = () => {
-    if (userLocation && mapRef.current) {
-      mapRef.current.setView([userLocation.latitude, userLocation.longitude], 13, { animate: true });
-    } else if (onAtivarGps) {
-      onAtivarGps();
-    }
-  };
+  const centralizarNoUsuario = () => onAtivarGps?.();
 
   return (
     <div className={`relative w-full ${heightClass} rounded-3xl overflow-hidden border border-slate-200/80 dark:border-white/[0.08] bg-[#091321] shadow-xl`}>

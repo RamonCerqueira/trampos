@@ -1,3 +1,4 @@
+import { bloqueado } from '@/middlewares/contato';
 import { publicarEvento } from '@/eventos/barramentoEventos';
 import { EVENTOS } from '@/eventos/nomesEventos';
 import { IRepositorioMissoes } from '../infraestrutura/IRepositorioMissoes';
@@ -20,10 +21,11 @@ export class AceitarMissaoUseCase {
   public async executar(entrada: { missaoId: string; executorId: string }) {
     const missao = await this.repositorioMissoes.buscarPorId(entrada.missaoId);
     if (!missao) throw new ErroMissaoNaoEncontrada();
-    if (missao.props.status !== 'ABERTA') throw new ErroMissaoNaoPodeSerAceita();
+    if(missao.props.exclusivaParaId&&missao.props.exclusivaParaId!==entrada.executorId)throw new ErroMissaoNaoPodeSerAceita(); if (missao.props.status !== 'ABERTA') throw new ErroMissaoNaoPodeSerAceita();
 
+    if(await bloqueado(missao.props.clienteId,entrada.executorId))throw new Error('Contato bloqueado.');
     await this.repositorioMissoes.atribuirExecutor(entrada.missaoId, entrada.executorId);
-    await this.repositorioMissoes.atualizarStatus(entrada.missaoId, 'ACEITA', 'Missão aceita.');
+    
 
     await publicarEvento({
       nome: EVENTOS.missaoAceita,

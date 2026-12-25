@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Download,
   Wallet,
-  KeyRound,
+
   TrendingUp,
   Clock,
   CheckCircle2,
@@ -18,7 +18,7 @@ import {
 import { clsx } from 'clsx';
 import { apiFetch } from '../../_lib/api';
 import { useSocket } from '../../_hooks/useSocket';
-import { WithdrawModal } from './_components/WithdrawModal';
+import { Repasses } from './_components/Repasses';
 import { AddBalanceModal } from './_components/AddBalanceModal';
 import { ExtractModal } from './_components/ExtractModal';
 
@@ -27,7 +27,7 @@ const TIPO_LABEL: Record<string, { label: string; entrada: boolean }> = {
   RECEBIMENTO_MISSAO: { label: 'Missão concluída', entrada: true },
   ESTORNO: { label: 'Estorno Escrow', entrada: true },
   PAGAMENTO_MISSAO: { label: 'Reserva Escrow', entrada: false },
-  SAQUE: { label: 'Saque PIX', entrada: false },
+  SAQUE: { label: 'Repasse bancário', entrada: false },
 };
 
 export default function CarteiraPage() {
@@ -35,13 +35,8 @@ export default function CarteiraPage() {
   const [balance, setBalance] = useState(0);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showAddBalanceModal, setShowAddBalanceModal] = useState(false);
   const [showExtractModal, setShowExtractModal] = useState(false);
-  const [pixKey, setPixKey] = useState('');
-  const [withdrawAmount, setWithdrawAmount] = useState('');
-  const [withdrawing, setWithdrawing] = useState(false);
-  const [withdrawError, setWithdrawError] = useState<string | null>(null);
   const [filtroTipo, setFiltroTipo] = useState<'TODOS' | 'ENTRADAS' | 'SAIDAS'>('TODOS');
   const socket = useSocket(user?.id);
 
@@ -52,7 +47,6 @@ export default function CarteiraPage() {
         apiFetch<any[]>('/api/carteira/transacoes'),
       ]);
       setBalance(balanceData?.saldo ?? 0);
-      if (balanceData?.chavePix) setPixKey(balanceData.chavePix);
       setTransactions(Array.isArray(transactionsData) ? transactionsData : []);
     } catch (e) {
       console.error('Erro ao atualizar carteira:', e);
@@ -69,7 +63,6 @@ export default function CarteiraPage() {
         ]);
         setUser(userData);
         setBalance(balanceData?.saldo ?? 0);
-        if (balanceData?.chavePix) setPixKey(balanceData.chavePix);
         setTransactions(Array.isArray(transactionsData) ? transactionsData : []);
       } catch (e) {
         console.error('Erro ao carregar dados da carteira:', e);
@@ -104,28 +97,6 @@ export default function CarteiraPage() {
     return true;
   });
 
-  const handleWithdraw = async () => {
-    if (!pixKey || !withdrawAmount) {
-      setWithdrawError('Preencha sua chave PIX e o valor do saque.');
-      return;
-    }
-    setWithdrawing(true);
-    setWithdrawError(null);
-    try {
-      await apiFetch('/api/carteira/sacar', {
-        method: 'POST',
-        body: JSON.stringify({ chavePix: pixKey, valor: Number(withdrawAmount) }),
-      });
-      setShowWithdrawModal(false);
-      setWithdrawAmount('');
-      await reloadWallet();
-    } catch (e: any) {
-      setWithdrawError(e?.message ?? 'Erro ao solicitar saque.');
-    } finally {
-      setWithdrawing(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3">
@@ -146,7 +117,7 @@ export default function CarteiraPage() {
             Carteira
           </h1>
           <p className="text-sm text-slate-500 dark:text-[#8290A5]">
-            Saldo protegido em Escrow, recargas via PIX e saques rápidos.
+            Saldo protegido em Escrow, recargas via PIX e repasses bancários.
           </p>
         </div>
 
@@ -194,14 +165,7 @@ export default function CarteiraPage() {
               <Plus className="h-4 w-4" />
               Adicionar via PIX
             </button>
-            <button
-              type="button"
-              onClick={() => setShowWithdrawModal(true)}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-[#F5F8FC] border border-white/10 font-bold text-sm transition-all"
-            >
-              <ArrowUpRight className="h-4 w-4 text-[#16C784]" />
-              Sacar para PIX
-            </button>
+            {user?.tipo==='EXECUTOR' && <a className="font-semibold text-white underline" href="#repasses">Repasses bancários</a>}
           </div>
         </div>
 
@@ -235,29 +199,11 @@ export default function CarteiraPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#101D30]/90 border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 flex items-center gap-3.5 shadow-sm">
-            <div className="h-10 w-10 rounded-xl bg-sky-500/12 text-sky-400 flex items-center justify-center shrink-0">
-              <KeyRound className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#8290A5]">
-                Chave PIX cadastrada
-              </p>
-              <p className="text-xs font-bold text-slate-800 dark:text-[#F5F8FC] truncate mt-0.5">
-                {pixKey || 'Não configurada'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowWithdrawModal(true)}
-              className="text-xs font-bold text-[#16C784] hover:underline shrink-0"
-            >
-              Alterar
-            </button>
-          </div>
+
         </div>
       </div>
 
+      {user?.tipo==='EXECUTOR' && <Repasses atualizar={reloadWallet} />}
       {/* Extrato / Movimentações */}
       <div className="bg-white dark:bg-[#101D30]/90 border border-slate-200/80 dark:border-white/[0.07] rounded-3xl overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/20">
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-100 dark:border-white/[0.06]">
@@ -378,19 +324,7 @@ export default function CarteiraPage() {
         }}
       />
 
-      <WithdrawModal
-        isOpen={showWithdrawModal}
-        onClose={() => setShowWithdrawModal(false)}
-        balance={balance}
-        isVerified={Boolean(user?.verificado)}
-        pixKey={pixKey}
-        setPixKey={setPixKey}
-        amount={withdrawAmount}
-        setAmount={setWithdrawAmount}
-        onConfirm={handleWithdraw}
-        loading={withdrawing}
-        error={withdrawError}
-      />
+
 
       <ExtractModal
         isOpen={showExtractModal}

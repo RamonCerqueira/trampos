@@ -1,3 +1,4 @@
+import { responderErroConsulta } from '@/middlewares/responderErroConsulta';
 import { NextRequest, NextResponse } from 'next/server';
 import { aplicarRateLimit } from '@/middlewares/rateLimit';
 import { obterUsuarioAutenticado } from '@/middlewares/autenticacao';
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       missoes.map((m) => ({
         id: m.id,
-        titulo: m.props.titulo,
+        titulo: m.props.titulo,exclusivaParaId:m.props.exclusivaParaId,
         descricao: m.props.descricao,
         valor: m.props.valor,
         status: m.props.status,
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
       })),
       { status: 200 },
     );
-  } catch (err: any) {
-    return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
+  } catch (err) {
+    return responderErroConsulta(err);
   }
 }

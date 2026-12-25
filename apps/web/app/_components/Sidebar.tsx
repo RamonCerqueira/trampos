@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  LifeBuoy, BookOpen,
   LayoutDashboard,
   Target,
   Wallet,
@@ -30,6 +31,8 @@ const menuItems = [
 ];
 
 const accountItems = [
+  { icon: BookOpen, label: 'Central de ajuda', href: '/ajuda' },
+  { icon: LifeBuoy, label: 'Meus chamados', href: '/suporte' },
   { icon: User, label: 'Meu Perfil', href: '/perfil' },
   { icon: Settings, label: 'Configurações', href: '/configuracoes' },
 ];
@@ -166,6 +169,20 @@ export function Sidebar() {
               >
                 <ShieldAlert className="h-[18px] w-[18px] shrink-0" />
                 {!collapsed && <span className="text-sm tracking-tight">Gestão de KYC</span>}
+              </Link>
+              <Link
+                href="/admin/suporte"
+                title="Suporte"
+                className={clsx(
+                  'flex items-center rounded-xl transition-all duration-200 group',
+                  collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5',
+                  pathname === '/admin/suporte'
+                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold'
+                    : 'text-slate-600 dark:text-[#8290A5] hover:text-amber-400 hover:bg-amber-500/10 font-medium'
+                )}
+              >
+                <LifeBuoy className="h-[18px] w-[18px] shrink-0" />
+                {!collapsed && <span className="text-sm tracking-tight">Suporte</span>}
               </Link>
             </nav>
           </div>

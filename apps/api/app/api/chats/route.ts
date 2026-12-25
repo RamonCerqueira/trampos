@@ -1,3 +1,4 @@
+import { responderErroConsulta } from '@/middlewares/responderErroConsulta';
 import { NextRequest, NextResponse } from 'next/server';
 import { aplicarRateLimit } from '@/middlewares/rateLimit';
 import { obterUsuarioAutenticado } from '@/middlewares/autenticacao';
@@ -26,8 +27,8 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json(chats, { status: 200 });
-  } catch (err: any) {
-    return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
+  } catch (err) {
+    return responderErroConsulta(err);
   }
 }
 

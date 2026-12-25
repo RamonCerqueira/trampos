@@ -212,6 +212,7 @@ export function Cabecalho() {
 
         <ThemeToggle />
 
+        <Link href="/ajuda" aria-label="Central de ajuda" className="font-bold text-lg px-2" title="Central de ajuda">?</Link>
         <Link
           href="/configuracoes"
           aria-label="Configurações"

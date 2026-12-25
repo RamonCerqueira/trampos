@@ -1,3 +1,4 @@
+import { bloqueado } from '@/middlewares/contato';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { aplicarRateLimit } from '@/middlewares/rateLimit';
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
     const destinatarioId = chat.clienteId === usuario.sub ? chat.executorId : chat.clienteId;
 
+    if(await bloqueado(usuario.sub,destinatarioId))return NextResponse.json({mensagem:'Contato bloqueado.'},{status:403});
     const mensagem = await clientePrisma.mensagem.create({
       data: {
         chatId: id,

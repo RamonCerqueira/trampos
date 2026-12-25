@@ -2,11 +2,16 @@ import { z } from 'zod';
 import { clientePrisma } from '@/infraestrutura/bancoDeDados/clientePrisma';
 import { IRepositorioUsuarios } from '../infraestrutura/IRepositorioUsuarios';
 
+const arquivo = z.union([
+  z.string().regex(/^\/api\/arquivos\/[a-zA-Z0-9_-]+\.(jpg|png|webp|pdf)$/),
+  z.string().url().regex(/^https?:\/\//),
+]);
+
 export const schemaDocumento = z.object({
   tipoDocumento: z.enum(['RG', 'CNH', 'PASSAPORTE']).default('CNH'),
-  documentoUrl: z.string().url(),
-  documentoVersoUrl: z.string().url().optional(),
-  selfieUrl: z.string().url(),
+  documentoUrl: arquivo,
+  documentoVersoUrl: arquivo.optional(),
+  selfieUrl: arquivo,
 });
 
 export type SubmeterDocumentoEntrada = z.infer<typeof schemaDocumento> & { usuarioId: string };
@@ -18,7 +23,12 @@ export class SubmeterDocumentoUseCase {
     const dados = schemaDocumento.parse(entrada);
 
     // 1. Atualizar o status do Usuário para PENDING
-    const usuario = await clientePrisma.usuario.update({
+    for (const url of [dados.documentoUrl, dados.documentoVersoUrl, dados.selfieUrl]) {
+      if (url?.startsWith('/') && !url.startsWith('/api/arquivos/' + entrada.usuarioId + '_')) {
+        throw new Error('Arquivo não pertence ao usuário.');
+      }
+    }
+    await clientePrisma.usuario.update({
       where: { id: entrada.usuarioId },
       data: { 
         verificacaoStatus: 'PENDING',

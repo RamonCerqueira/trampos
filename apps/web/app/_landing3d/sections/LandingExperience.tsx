@@ -129,8 +129,8 @@ export function LandingExperience() {
             <a href="#elite" className="hover:text-[#54F5B0] transition-colors">
               Elite 5%
             </a>
-            <a href="#faq" className="hover:text-[#F5F8FC] transition-colors">
-              FAQ
+            <a href="/ajuda" className="hover:text-[#F5F8FC] transition-colors">
+              Ajuda
             </a>
           </nav>
 

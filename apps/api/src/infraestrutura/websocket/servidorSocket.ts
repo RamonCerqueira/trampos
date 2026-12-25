@@ -3,7 +3,7 @@ import { logger } from '../logs/logger';
 import { validarToken } from '../seguranca/jwt';
 import { clientePrisma } from '../bancoDeDados/clientePrisma';
 
-let io: Server;
+const runtime = globalThis as typeof globalThis & { tramposIO?: Server };
 const ultimoEnvioPosicao = new Map<string, number>();
 const THROTTLE_POSICAO_MS = 3500;
 
@@ -12,7 +12,7 @@ export function inicializarSocket(server: any) {
     ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
     : ['http://localhost:3000', 'http://localhost:3816', 'http://127.0.0.1:3816'];
 
-  io = new Server(server, {
+  const io = runtime.tramposIO = new Server(server, {
     cors: {
       origin: allowedOrigins,
       methods: ['GET', 'POST'],
@@ -55,8 +55,10 @@ export function inicializarSocket(server: any) {
       socket.join(usuarioId);
     });
 
-    socket.on('entrar_chat', (chatId: string) => {
+    socket.on('entrar_chat', async (chatId: string) => {
       if (typeof chatId === 'string' && chatId.length > 0) {
+        const chat=await clientePrisma.chat.findFirst({where:{id:chatId,OR:[{executorId:usuarioId},{clienteId:usuarioId}]},select:{id:true}}).catch(()=>null);
+        if(!chat)return;
         socket.join(`chat:${chatId}`);
       }
     });
@@ -149,6 +151,7 @@ export function inicializarSocket(server: any) {
 }
 
 export function obterIO() {
+  const io = runtime.tramposIO;
   if (!io) {
     throw new Error('Socket.io não foi inicializado');
   }
@@ -172,11 +175,13 @@ export function enviarMensagemChat(chatId: string, dados: any, destinatariosIds?
 }
 
 export function emitirParaMissao(missaoId: string, evento: string, dados: any) {
+  const io = runtime.tramposIO;
   if (!io) return;
   io.to(`missao:${missaoId}`).emit(evento, dados);
 }
 
 export function emitirMapaGlobal(evento: string, dados: any) {
+  const io = runtime.tramposIO;
   if (!io) return;
   io.emit(evento, dados);
 }

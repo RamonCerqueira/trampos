@@ -25,6 +25,15 @@ export async function POST(req: NextRequest) {
       throw new Error('Limite de saque para contas não verificadas é de R$ 200,00 por operação. Conclua seu KYC para limites ilimitados.');
     }
 
+    const gateway = obterPagamentoGateway();
+    // A integração Stripe atual só cria cobranças. Não debitar sem transferência.
+    if (gateway.nome === 'stripe') {
+      return NextResponse.json(
+        { mensagem: 'Saque PIX temporariamente indisponível. Seu saldo foi mantido.' },
+        { status: 503 }
+      );
+    }
+
     const resultado = await clientePrisma.$transaction(async (tx) => {
       const carteira = await tx.carteiraUsuario.findUnique({ where: { usuarioId: usuario.sub } });
       if (!carteira || carteira.saldo < body.valor) {
@@ -36,7 +45,7 @@ export async function POST(req: NextRequest) {
         throw new Error('Cadastre uma chave PIX antes de solicitar o saque.');
       }
 
-      const gateway = obterPagamentoGateway();
+
       const saque = await gateway.solicitarSaquePix({
         usuarioId: usuario.sub,
         valor: body.valor,

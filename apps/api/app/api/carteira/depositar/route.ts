@@ -27,6 +27,9 @@ export async function POST(req: NextRequest) {
     }
 
     const gateway = obterPagamentoGateway();
+    if (gateway.nome === 'stripe' && !process.env.STRIPE_WEBHOOK_SECRET) {
+      return NextResponse.json({mensagem:'Confirmação PIX indisponível.'},{status:503});
+    }
     const cobranca = await gateway.criarCobrancaPix({
       usuarioId: userDb.id,
       email: userDb.email,
@@ -34,11 +37,16 @@ export async function POST(req: NextRequest) {
       cpf: userDb.cpf,
       valor: body.valor,
       descricao: `Depósito Missão Cumprida - R$ ${body.valor.toFixed(2)}`,
-      idempotencyKey: body.idempotencyKey ?? randomUUID(),
+      idempotencyKey: usuario.sub + ':' + (body.idempotencyKey ?? randomUUID()),
     });
 
     // Em modo sandbox, credita imediatamente para testes/dev; em produção (Mercado Pago), aguarda webhook.
-    if (cobranca.status === 'APROVADO') {
+    if (cobranca.provedor === 'stripe') {
+      await clientePrisma.depositoStripe.upsert({
+        where:{id:cobranca.txId}, update:{},
+        create:{id:cobranca.txId,usuarioId:usuario.sub,centavos:Math.round(body.valor*100)}
+      });
+    } else if (cobranca.status === 'APROVADO') {
       const resultado = await clientePrisma.$transaction(async (tx) => {
         const carteira = await tx.carteiraUsuario.upsert({
           where: { usuarioId: usuario.sub },
@@ -71,7 +79,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        status: cobranca.status,
+        status: cobranca.provedor === 'stripe' ? 'PENDENTE' : cobranca.status,
         txId: cobranca.txId,
         qrCode: cobranca.qrCode,
         qrCodeBase64: cobranca.qrCodeBase64,
@@ -87,3 +95,14 @@ export async function POST(req: NextRequest) {
 }
 
 
+
+export async function GET(req:NextRequest){
+ try{
+ aplicarRateLimit(req,{maximo:60,janelaMs:60000});
+ const usuario=obterUsuarioAutenticado(req);
+ const id=req.nextUrl.searchParams.get('id');
+ if(!id)return NextResponse.json({pago:false},{status:400});
+ const item=await clientePrisma.depositoStripe.findFirst({where:{id,usuarioId:usuario.sub},select:{pago:true}});
+ return NextResponse.json({pago:item?.pago??false},{headers:{'Cache-Control':'no-store'}});
+ }catch{return NextResponse.json({pago:false},{status:401})}
+}

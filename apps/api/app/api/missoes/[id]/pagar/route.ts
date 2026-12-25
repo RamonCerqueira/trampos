@@ -74,7 +74,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       });
 
       await tx.missao.update({
-        where: { id },
+        where: { id, status: 'AGUARDANDO_APROVACAO' },
         data: {
           status: 'CONCLUIDA',
           historico: {

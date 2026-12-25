@@ -189,6 +189,7 @@ export default function AdminPage() {
           </h1>
         </div>
 
+        <Link href="/admin/suporte" className="font-bold text-sm bg-emerald-400 text-slate-950 rounded-xl px-4 py-3">Fila de suporte →</Link>
         <Link
           href="/admin/kyc"
           className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-400 text-xs font-bold transition-colors self-start sm:self-auto"

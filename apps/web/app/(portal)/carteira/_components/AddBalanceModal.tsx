@@ -1,7 +1,7 @@
 'use client';
 
 import { X, QrCode, Copy, CheckCircle2, Plus, Loader2, AlertCircle, Clock, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { clsx } from 'clsx';
 import { apiFetch } from '../../../_lib/api';
 
@@ -45,9 +45,22 @@ export function AddBalanceModal({
       setError(null);
       setDeposito(null);
       setCopied(false);
+      chave.current='';
     }
   }, [isOpen, initialAmount]);
 
+  const chave=useRef('');
+  useEffect(()=>{
+    if(!isOpen || !deposito || deposito.provedor!=='stripe'||step!=='QRCODE')return;
+    let ativo=true;
+    const timer=setInterval(async()=>{
+      try{
+        const status=await apiFetch<{pago:boolean}>('/api/carteira/depositar?id='+encodeURIComponent(deposito.txId));
+        if(ativo && status.pago){ativo=false;setStep('SUCESSO');onSuccess?.();}
+      }catch{ /* Reconsultar após falhas transitórias. */ }
+    },5000);
+    return ()=>{ativo=false;clearInterval(timer)};
+  },[deposito,isOpen,step,onSuccess]);
   if (!isOpen) return null;
 
   const numericAmount = Number(amount) || 0;
@@ -57,12 +70,13 @@ export function AddBalanceModal({
       setError('O valor mínimo para recarga via PIX é R$ 10,00.');
       return;
     }
+    if(!chave.current.startsWith(numericAmount+':'))chave.current=numericAmount+':'+crypto.randomUUID();
     setLoading(true);
     setError(null);
     try {
       const res = await apiFetch<DepositoResposta>('/api/carteira/depositar', {
         method: 'POST',
-        body: JSON.stringify({ valor: numericAmount }),
+        body: JSON.stringify({ valor: numericAmount, idempotencyKey:chave.current }),
       });
       setDeposito(res);
       if (res.status === 'APROVADO') {

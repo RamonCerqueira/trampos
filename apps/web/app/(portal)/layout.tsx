@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { Sidebar } from '../_components/Sidebar';
 import { Cabecalho } from '../_components/Cabecalho';
 import { Rodape } from '../_components/Rodape';
@@ -12,6 +13,8 @@ export default function PortalLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname=usePathname();
+  if (/^\/perfil\/[a-f\d-]{36}$/i.test(pathname)) return <>{children}</>;
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-[#F5F8FC] dark:bg-[#091321] text-[#091321] dark:text-[#F5F8FC]">

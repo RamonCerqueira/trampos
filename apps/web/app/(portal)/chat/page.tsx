@@ -234,7 +234,7 @@ function ChatContent() {
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-bold text-slate-900 dark:text-[#F5F8FC] truncate">
-                  {outroAtivo?.nome || 'Participante'}
+                  {outroAtivo?.id?<a className="underline" href={'/perfil/'+outroAtivo.id}>{outroAtivo.nome}</a>:'Participante'}
                 </p>
                 <p className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#16C784]">
                   <ShieldCheck className="h-3 w-3" />

@@ -38,7 +38,8 @@ export async function POST(req: NextRequest, { params: paramsPromise }: { params
 export async function GET(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
   try {
-    const provas = await prisma.provaMissao.findMany({
+    const u=obterUsuarioAutenticado(req);const m=await prisma.missao.findUnique({where:{id:params.id}});if(!m||u.tipo!=='ADMIN'&&![m.clienteId,m.executorId].includes(u.sub))return NextResponse.json([]);
+const provas = await prisma.provaMissao.findMany({
       where: { missaoId: params.id },
       orderBy: { criadoEm: 'desc' }
     });

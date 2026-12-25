@@ -8,11 +8,11 @@ export function Rodape() {
           © {new Date().getFullYear()} Trampos • Missão Cumprida. Todos os direitos reservados.
         </p>
         <nav className="flex gap-5">
-          <Link href="/#faq" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
+          <Link href="/ajuda" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
             Ajuda
           </Link>
-          <Link href="/#seguranca" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
-            Segurança Escrow
+          <Link href="/suporte" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
+            Meus chamados
           </Link>
           <Link href="/configuracoes" className="text-xs text-slate-500 dark:text-[#8290A5] hover:text-[#16C784] transition-colors">
             Privacidade

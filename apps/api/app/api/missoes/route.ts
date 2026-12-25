@@ -1,6 +1,7 @@
+import { bloqueado } from '@/middlewares/contato';
 import { NextRequest, NextResponse } from 'next/server';
 import { StatusMissao as StatusMissaoPrisma } from '@prisma/client';
-import { aplicarRateLimit } from '@/middlewares/rateLimit';
+import { aplicarRateLimit, ErroRateLimit } from '@/middlewares/rateLimit';
 import { obterUsuarioAutenticado, exigirTipo } from '@/middlewares/autenticacao';
 import { configurarEventos } from '@/eventos/configurarEventos';
 import { criarMissaoUseCase } from '@/modulos/missoes/interface/instancias';
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
     const deltaLat = usarGeo ? raioNum! / 111 : 0;
     const deltaLng = usarGeo ? raioNum! / (111 * Math.max(0.1, Math.cos((latNum! * Math.PI) / 180))) : 0;
 
-    const where: any = {
+    const where: any = {exclusivaParaId:null,
       categoriaId,
       status: status ? { in: status } : undefined,
       urgente: urgenteParam === 'true' ? true : urgenteParam === 'false' ? false : undefined,
@@ -182,6 +183,9 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (err: any) {
+    if (err instanceof ErroRateLimit) {
+      return NextResponse.json({ mensagem: err.message }, { status: 429, headers: { 'Retry-After': '60' } });
+    }
     return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
   }
 }
@@ -193,9 +197,20 @@ export async function POST(req: NextRequest) {
     const usuario = obterUsuarioAutenticado(req);
     exigirTipo(usuario, ['CLIENTE', 'ADMIN']);
     const body = await req.json();
-    const resultado = await criarMissaoUseCase.executar({ ...body, clienteId: usuario.sub });
+    const agente=body.convidadoId;
+    if(body.exclusiva===true&&!agente)return NextResponse.json({mensagem:"Selecione um agente"},{status:400});if(agente){
+      if(typeof agente!=='string'||agente===usuario.sub||await bloqueado(usuario.sub,agente)||
+         !await clientePrisma.usuario.findFirst({where:{id:agente,tipo:'EXECUTOR',ativo:true},select:{id:true}})||
+         await clientePrisma.preferenciaPublica.findFirst({where:{usuarioId:agente,OR:[{visivel:false},{disponivel:false}]}}))
+        return NextResponse.json({mensagem:'Convite indisponível. Remova o convite ou escolha outro agente.'},{status:400});
+    }
+    const resultado = await criarMissaoUseCase.executar({ ...body, exclusivaParaId:body.exclusiva===true?agente:undefined,clienteId: usuario.sub });
+    if(agente&&body.exclusiva!==true)await clientePrisma.notificacao.create({data:{usuarioId:agente,tipo:'CONVITE',titulo:'Convite para uma missão',mensagem:'Confira a missão aberta '+resultado.id}}).catch(()=>console.error('Falha ao notificar convite',resultado.id));
     return NextResponse.json(resultado, { status: 201 });
   } catch (err: any) {
+    if (err instanceof ErroRateLimit) {
+      return NextResponse.json({ mensagem: err.message }, { status: 429, headers: { 'Retry-After': '60' } });
+    }
     return NextResponse.json({ mensagem: err?.message ?? 'Erro inesperado.' }, { status: 400 });
   }
 }

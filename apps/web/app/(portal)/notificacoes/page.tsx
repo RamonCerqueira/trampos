@@ -120,7 +120,13 @@ export default function NotificacoesPage() {
         prev.map((n) => (n.id === notif.id ? { ...n, lida: true } : n))
       );
     }
-    switch (notif.tipo) {
+    if(String(notif.tipo).startsWith('SUPORTE')){
+        const numero=notif.titulo?.match(/#(\d+)/)?.[1];
+        router.push((String(notif.tipo)==='SUPORTE_ADMIN'?'/admin/suporte':'/suporte')+(numero?'?numero='+numero:''));
+        return;
+      }
+      if(String(notif.tipo)==='CONVITE'){const id=notif.mensagem?.match(/[0-9a-f-]{36}/i)?.[0];router.push(id?'/missoes/'+id:'/missoes');return}
+      switch (notif.tipo) {
       case 'MISSAO':
       case 'MISSION':
         router.push('/missoes');

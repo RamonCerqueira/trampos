@@ -138,6 +138,11 @@ export default function CriarMissaoPage() {
   const [saldoAtual, setSaldoAtual] = useState<number>(0);
   const [publicada, setPublicada] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [convite,convidar]=useState('');
+  const [nomeAgente,nomear]=useState('');
+  useEffect(()=>{const id=new URLSearchParams(location.search).get('agente');if(id&&/^[a-f0-9-]{36}$/i.test(id)){
+    apiFetch<any>('/api/usuarios/'+id+'/publico').then(p=>{if(p.tipo!=='EXECUTOR'||!p.disponivel)throw Error();else {convidar(id);nomear(p.nome)}}).catch(()=>setErro('Agente indisponível. Escolha outro perfil.'));
+  }},[]);
   const [erro, setErro] = useState<string | null>(null);
   const [showPixModal, setShowPixModal] = useState(false);
   const [pixFaltante, setPixFaltante] = useState<number>(20);
@@ -209,9 +214,6 @@ export default function CriarMissaoPage() {
         setSaldoAtual(wallet?.saldo ?? 0);
         if (user?.nome) setContatoNome(user.nome);
         if (user?.telefone) setContatoTel(user.telefone);
-        if (typeof user?.latitude === 'number' && typeof user?.longitude === 'number') {
-          setDestinoCoords({ latitude: user.latitude, longitude: user.longitude });
-        }
       })
       .catch(() => {});
   }, []);
@@ -364,7 +366,7 @@ export default function CriarMissaoPage() {
     return undefined;
   };
 
-  const publicar = async () => {
+  const publicar = async () => {const q=new URLSearchParams(location.search);if(q.has('agente')&&(!convite||convite!==q.get('agente')))return setErro('Não foi possível confirmar o agente. Nenhuma missão foi publicada.');
     setErro(null);
     if (titulo.trim().length < 5) {
       setErro('Informe um título curto e claro (mínimo 5 caracteres).');
@@ -406,6 +408,7 @@ export default function CriarMissaoPage() {
       await apiFetch('/api/missoes', {
         method: 'POST',
         body: JSON.stringify({
+          exclusiva:!!convite,convidadoId: convite||undefined,
           titulo: titulo.trim(),
           descricao: descricaoFinal,
           categoriaId,
@@ -461,7 +464,7 @@ export default function CriarMissaoPage() {
             Missão Publicada!
           </h1>
           <p className="text-sm text-slate-500 dark:text-[#8290A5]">
-            Sua missão já está no mapa em tempo real e os agentes próximos foram notificados.
+            {convite?'Proposta enviada apenas para '+nomeAgente+'.':'Sua missão já está no mapa.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -469,7 +472,7 @@ export default function CriarMissaoPage() {
             href="/missoes"
             className="h-11 px-6 rounded-xl bg-[#16C784] hover:bg-[#19d98f] text-[#091321] font-bold text-sm inline-flex items-center gap-2 transition-colors"
           >
-            Ver no mapa ao vivo
+            Ver minhas missões
             <ArrowRight className="h-4 w-4" />
           </Link>
           <button
@@ -501,6 +504,7 @@ export default function CriarMissaoPage() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
+          {convite&&<p className="my-3 text-sm">Proposta exclusiva para {nomeAgente}. Não aparece no mapa. Se o agente recusar, a reserva volta à sua carteira.</p>}
           <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-[#F5F8FC] tracking-tight">
             Publicar Nova Missão
           </h1>

@@ -9,7 +9,7 @@ function mapear(missao: any) {
     {
       titulo: missao.titulo,
       descricao: missao.descricao,
-      valor: missao.valor,
+      valor: missao.valor,exclusivaParaId:missao.exclusivaParaId,valorTotalCobrado:missao.valorTotalCobrado??undefined,
       status: missao.status as unknown as StatusMissao,
       prazo: missao.prazo,
       categoriaId: missao.categoriaId,
@@ -97,6 +97,7 @@ export class RepositorioMissoesPrisma implements IRepositorioMissoes {
     // Retornamos um objeto plano com as props + relações para facilitar no API Route
     return {
       ...mapear(missao),
+      id: missao.id,
       provas: missao.provas,
       cliente: missao.cliente,
       executor: missao.executor,
@@ -108,7 +109,7 @@ export class RepositorioMissoesPrisma implements IRepositorioMissoes {
       where: {
         categoriaId: filtros?.categoriaId,
         clienteId: filtros?.clienteId,
-        executorId: filtros?.executorId,
+        OR:filtros?.executorId?[{executorId:filtros.executorId},{exclusivaParaId:filtros.executorId,status:'ABERTA'}]:undefined,
         status: filtros?.status ? { in: filtros.status.map((s) => paraStatusPrisma(s)) } : undefined,
         valor: {
           gte: filtros?.valorMin,
@@ -137,8 +138,7 @@ export class RepositorioMissoesPrisma implements IRepositorioMissoes {
 
   public async atribuirExecutor(missaoId: string, executorId: string): Promise<void> {
     await clientePrisma.missao.update({
-      where: { id: missaoId },
-      data: { executorId },
+      where:{id:missaoId,status:'ABERTA',executorId:null,OR:[{exclusivaParaId:null},{exclusivaParaId:executorId}]},data:{executorId,status:'ACEITA',historico:{create:{statusAnterior:'ABERTA',statusNovo:'ACEITA',observacao:'Missão aceita.'}}},
     });
   }
 
@@ -151,7 +151,7 @@ export class RepositorioMissoesPrisma implements IRepositorioMissoes {
     const statusAnterior = missao?.status ?? null;
 
     await clientePrisma.missao.update({
-      where: { id: missaoId },
+      where: { id: missaoId,status:statusNovo==="EM_EXECUCAO"?"ACEITA":statusAnterior??undefined },
       data: {
         status: paraStatusPrisma(statusNovo),
         historico: {

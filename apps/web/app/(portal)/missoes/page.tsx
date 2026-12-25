@@ -1,5 +1,6 @@
 'use client';
 
+import { useGps } from '../../_lib/useGps';
 import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -33,14 +34,18 @@ type ViewMode = 'split' | 'grid' | 'map';
 type SortMode = 'recentes' | 'valor' | 'distancia';
 
 export default function MissoesFeedPage() {
-  const [user, setUser] = useState<any>(null);
+  const [user,setUser]=useState<any>(null); const [propostas,mostrar]=useState<any[]>([]);
+useEffect(()=>{if(user?.tipo==='EXECUTOR')apiFetch<any[]>('/api/missoes/minhas').then(l=>mostrar(l.filter(m=>m.exclusivaParaId&&m.status==='ABERTA'))).catch(()=>{})},[user]);
+
   const [viewMode, setViewMode] = useState<ViewMode>('split');
   const [selectedCategory, setSelectedCategory] = useState('Todas');
   const [categories, setCategories] = useState<any[]>([]);
   const [missions, setMissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const { posicao, aviso, localizar } = useGps();
+  const [area, setLocation] = useState<{lat:number;lng:number}|null|undefined>(undefined);
+  const location = useMemo(()=>area === undefined ? (posicao ? {lat:posicao.latitude,lng:posicao.longitude}:null) : area,[area,posicao]);
   const [raioKm, setRaioKm] = useState(15);
   const [filterUrgency, setFilterUrgency] = useState<boolean>(false);
   const [filterVerified, setFilterVerified] = useState<boolean>(false);
@@ -60,9 +65,6 @@ export default function MissoesFeedPage() {
         ]);
         setUser(userData);
         setCategories([{ id: 'Todas', nome: 'Todas' }, ...categoriesData]);
-        if (typeof userData?.latitude === 'number' && typeof userData?.longitude === 'number') {
-          setLocation({ lat: userData.latitude, lng: userData.longitude });
-        }
         if (userData?.raioTrabalhoKm) {
           setRaioKm(userData.raioTrabalhoKm);
         }
@@ -127,20 +129,9 @@ export default function MissoesFeedPage() {
   }, [user, selectedCategory, location, raioKm, filterUrgency, filterVerified, search, page, categories, refreshTick]);
 
   const handleGeoLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setLocation(coords);
-        setSortBy('distancia');
-        apiFetch('/api/usuarios/localizacao', {
-          method: 'PATCH',
-          body: JSON.stringify({ latitude: coords.lat, longitude: coords.lng, raioTrabalhoKm: raioKm }),
-        }).catch(() => {});
-      },
-      () => {},
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+    setLocation(undefined);
+    setSortBy('distancia');
+    localizar(true);
   };
 
   const limparFiltros = () => {
@@ -182,7 +173,7 @@ export default function MissoesFeedPage() {
             {isCliente ? 'Gestão em tempo real' : 'Mercado ao vivo'}
           </div>
           <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-[#F5F8FC] tracking-tight">
+            {propostas.map(p=><a key={p.id} className="block w-full rounded-xl bg-emerald-100 p-3 text-emerald-900 font-bold" href={'/missoes/'+p.id}>Proposta exclusiva · {p.titulo} →</a>)}<h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-[#F5F8FC] tracking-tight">
               {isCliente ? 'Minhas Missões' : 'Explorar Missões'}
             </h1>
             <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/[0.07] text-xs font-bold text-slate-600 dark:text-[#8290A5] tabular-nums">
@@ -257,7 +248,7 @@ export default function MissoesFeedPage() {
             )}
           </div>
 
-          {/* Filtros rápidos */}
+          {!isCliente && <p aria-live="polite" className="text-xs mb-2">{area ? 'Área selecionada no mapa' : aviso}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {!isCliente && (
               <>
@@ -272,7 +263,7 @@ export default function MissoesFeedPage() {
                   )}
                 >
                   <Crosshair className="h-3.5 w-3.5" />
-                  {location ? `GPS ${raioKm} km` : 'Perto de mim'}
+                  {location ? `${area ? 'Área' : 'GPS'} ${raioKm} km` : 'Perto de mim'}
                 </button>
 
                 {location && (
@@ -373,7 +364,7 @@ export default function MissoesFeedPage() {
       {viewMode === 'map' ? (
         <MissionsLiveMap
           missoes={filteredMissions}
-          userLocation={location ? { latitude: location.lat, longitude: location.lng } : null}
+          userLocation={posicao}
           raioKm={raioKm}
           heightClass="h-[640px]"
           highlightedId={highlightedId}
@@ -441,7 +432,7 @@ export default function MissoesFeedPage() {
           <div className="hidden lg:block lg:col-span-7 sticky top-24">
             <MissionsLiveMap
               missoes={filteredMissions}
-              userLocation={location ? { latitude: location.lat, longitude: location.lng } : null}
+              userLocation={posicao}
               raioKm={raioKm}
               heightClass="h-[680px]"
               highlightedId={highlightedId}

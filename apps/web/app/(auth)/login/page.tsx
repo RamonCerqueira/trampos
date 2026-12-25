@@ -45,7 +45,8 @@ export default function LoginPage() {
         }),
       });
 
-      router.push('/painel');
+      const voltar=new URLSearchParams(window.location.search).get('voltar')||'';
+      router.push(/^\/(suporte|missoes\/criar|perfil\/[a-f\d-]{36})(\?|$)/i.test(voltar)?voltar:'/painel');
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'E-mail ou senha incorretos. Tente novamente.';
       setErro(msg);
@@ -177,7 +178,7 @@ export default function LoginPage() {
                   Manter conectado
                 </label>
                 <Link
-                  href="/#faq"
+                  href="/ajuda"
                   className="text-xs font-semibold text-[#8290A5] hover:text-[#54F5B0] transition-colors"
                 >
                   Precisa de ajuda?

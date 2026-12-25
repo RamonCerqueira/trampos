@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
     const rawBody = await req.text();
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
+    if (!webhookSecret) return NextResponse.json({recebido:false},{status:503});
     if (webhookSecret) {
       const valido = validarAssinaturaStripe({
         stripeSignature: req.headers.get('stripe-signature'),
@@ -38,11 +39,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ mensagem: 'Metadados inválidos.' }, { status: 400 });
     }
 
+    const live = /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? '');
+    if (event.livemode !== live || intent.currency !== 'brl' || intent.status !== 'succeeded' ||
+        !intent.payment_method_types?.includes('pix') || intent.amount !== valorCentavos) {
+      return NextResponse.json({recebido:false},{status:400});
+    }
     const resultado = await clientePrisma.$transaction(async (tx) => {
+      if (intent.metadata.aplicacao === 'trampos') {
+        const item = await tx.depositoStripe.findUnique({where:{id:txId}});
+        if (!item || item.centavos !== valorCentavos || item.usuarioId !== usuarioId) {
+          throw new Error('Cobrança não conciliada');
+        }
+        const aplicado = await tx.depositoStripe.updateMany({where:{id:txId,pago:false},data:{pago:true}});
+        if (!aplicado.count) return {duplicado:true,notificacao:null};
+      } else {
+        // Compatibilidade com QR codes emitidos antes do deploy.
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${txId}))`;
+      }
       const jaProcessada = await tx.transacaoCarteira.findFirst({
         where: {
           tipo: 'DEPOSITO',
-          descricao: { contains: `#${txId}` },
+          descricao: { endsWith: `#${txId}` },
         },
       });
 

@@ -79,7 +79,7 @@ export class MercadoPagoPagamentoGateway implements IPagamentoGateway {
 
     if (!response.ok) {
       const errBody = await response.text();
-      logger.error('Falha ao criar cobrança PIX no Mercado Pago', { status: response.status, errBody });
+      logger.error('Falha ao criar cobrança PIX no Mercado Pago', { status: response.status });
       throw new Error('Falha ao gerar cobrança PIX no provedor de pagamento.');
     }
 
@@ -132,7 +132,7 @@ export class StripePagamentoGateway implements IPagamentoGateway {
       'payment_method_data[billing_details][name]': entrada.nome,
       'payment_method_data[billing_details][email]': entrada.email,
       'metadata[usuarioId]': entrada.usuarioId,
-      'metadata[cpf]': entrada.cpf.replace(/\D/g, ''),
+      'metadata[aplicacao]': 'trampos',
     });
 
     const response = await fetch('https://api.stripe.com/v1/payment_intents', {
@@ -170,19 +170,7 @@ export class StripePagamentoGateway implements IPagamentoGateway {
   }
 
   public async solicitarSaquePix(entrada: SolicitarSaquePixEntrada): Promise<SaquePixResultado> {
-    const transferenciaId = `stripe_payout_${randomUUID()}`;
-    logger.info('Solicitação de saque PIX registrada (Stripe/Liquidação assíncrona)', {
-      usuarioId: entrada.usuarioId,
-      valor: entrada.valor,
-      chavePix: entrada.chavePix,
-      transferenciaId,
-    });
-
-    return {
-      transferenciaId,
-      status: 'PROCESSANDO',
-      provedor: 'stripe',
-    };
+    throw new Error('Use o repasse bancário pelo Stripe Connect.');
   }
 }
 
@@ -199,5 +187,8 @@ export function obterPagamentoGateway(): IPagamentoGateway {
     return new MercadoPagoPagamentoGateway(mpToken);
   }
 
+  if (process.env.NODE_ENV==='production' && provedor!=='sandbox') {
+    throw new Error('Provedor de pagamentos indisponível.');
+  }
   return new SandboxPagamentoGateway();
 }

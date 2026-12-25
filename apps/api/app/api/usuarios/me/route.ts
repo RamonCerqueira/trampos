@@ -27,6 +27,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ mensagem: 'Usuário não encontrado.' }, { status: 404 });
     }
 
+    const [concluidas,publicadas,avaliacoes]=await Promise.all([
+    prisma.missao.count({where:{executorId:usuario.id,status:'CONCLUIDA'}}),
+    prisma.missao.count({where:{clienteId:usuario.id}}),
+    prisma.avaliacao.aggregate({where:{avaliadoId:usuario.id},_avg:{nota:true},_count:true})
+    ]);
     const [perfil, usuarioDb] = await Promise.all([
       prisma.perfilUsuario.findUnique({ where: { usuarioId: usuario.id } }),
       prisma.usuario.findUnique({
@@ -48,7 +53,7 @@ export async function GET(req: NextRequest) {
         nome: usuario.props.nome,
         email: usuario.props.email,
         tipo: usuario.props.tipo,
-        reputacao: usuario.props.reputacao,
+        reputacao: avaliacoes._avg.nota??0,
         nivel: usuario.props.nivel,
         verificado: usuario.props.verificado,
         verificacaoStatus: usuarioDb?.verificacaoStatus ?? 'IDLE',
@@ -67,7 +72,7 @@ export async function GET(req: NextRequest) {
         modoTransporte: usuarioDb?.modoTransporte ?? 'MOTO_CARRO',
         ultimaLocalizacaoEm: usuarioDb?.ultimaLocalizacaoEm ?? null,
         stats: {
-          missoesConcluidas: 0,
+          missoesConcluidas: concluidas, missoesPublicadas:publicadas, totalAvaliacoes:avaliacoes._count,
           investido: 0,
           sucesso: 100
         }

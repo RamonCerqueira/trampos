@@ -1,15 +1,15 @@
-import { registrarHandler } from './barramentoEventos';
+import { eventos, registrarHandler } from './barramentoEventos';
 import { EVENTOS } from './nomesEventos';
 import { clientePrisma } from '../infraestrutura/bancoDeDados/clientePrisma';
 import { logger } from '../infraestrutura/logs/logger';
 import { enviarNotificacao, enviarMensagemChat, emitirMapaGlobal } from '../infraestrutura/websocket/servidorSocket';
 import { distanciaKm } from '../utilitarios/geolocalizacao';
 
-let configurado = false;
+
 
 export function configurarEventos() {
-  if (configurado) return;
-  configurado = true;
+  if (eventos.configurado) return;
+  eventos.configurado = true;
 
   registrarHandler(EVENTOS.missaoCriada, async (evento) => {
     const missaoId = String(evento.dados.missaoId ?? '');
@@ -23,13 +23,13 @@ export function configurarEventos() {
       data: {
         usuarioId: clienteId,
         titulo: 'Missão publicada 🎯',
-        mensagem: 'Sua missão já está visível para executores próximos.',
+        mensagem:evento.dados.exclusivaParaId?'Proposta enviada somente ao agente escolhido.':'Sua missão já está visível para executores próximos.',
         tipo: 'MISSAO',
       },
     });
     enviarNotificacao(clienteId, notificacaoCliente);
 
-    // Atualiza o mapa de missões em tempo real para todos os usuários conectados
+    if(evento.dados.exclusivaParaId)return; // Atualiza o mapa de missões em tempo real para todos os usuários conectados
     emitirMapaGlobal('nova_missao_disponivel', { missaoId });
 
     // Notificar executores próximos (Loop de Vício)
@@ -79,7 +79,7 @@ export function configurarEventos() {
     });
 
     enviarNotificacao(clienteId, notificacao);
-    emitirMapaGlobal('missao_status_alterado', { missaoId, status: 'ACEITA' });
+    if(await clientePrisma.missao.count({where:{id:missaoId,exclusivaParaId:null}})) emitirMapaGlobal('missao_status_alterado', { missaoId, status: 'ACEITA' });
 
     const chatExistente = await clientePrisma.chat.findFirst({ where: { missaoId } });
     if (!chatExistente) {
@@ -121,7 +121,7 @@ export function configurarEventos() {
 
     enviarNotificacao(clienteId, notificacoes[0]);
     enviarNotificacao(executorId, notificacoes[1]);
-    emitirMapaGlobal('missao_status_alterado', { missaoId, status: 'AGUARDANDO_APROVACAO' });
+    if(await clientePrisma.missao.count({where:{id:missaoId,exclusivaParaId:null}})) emitirMapaGlobal('missao_status_alterado', { missaoId, status: 'AGUARDANDO_APROVACAO' });
   });
 
   registrarHandler(EVENTOS.pagamentoLiberado, async (evento) => {

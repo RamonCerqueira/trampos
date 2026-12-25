@@ -25,7 +25,7 @@
     "prisma": "6.4.1",
     "tsx": "latest",
     "turbo": "latest",
-    "typescript": "latest"
+    "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=18.0.0"
