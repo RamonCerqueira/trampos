@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import {
-  ArrowRight,
+  Building2, ArrowRight,
   Search,
   BookOpen,
   ChevronDown,
@@ -15,7 +15,7 @@ import {
 import { guias } from './guias';
 
 const categorias = [...new Set(guias.map((g) => g[0]))];
-const icones = [BookOpen, ClipboardList, MapPin, Wallet, UserRound, LifeBuoy];
+const icones = [Building2, BookOpen, ClipboardList, MapPin, Wallet, UserRound, LifeBuoy];
 const normal = (s: string) =>
   s
     .normalize('NFD')
@@ -102,7 +102,7 @@ export default function Ajuda() {
       <div className="max-w-6xl mx-auto px-5">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 -mt-7 print:hidden">
           {categorias.map((c, i) => {
-            const Icon = icones[i];
+            const Icon = icones[i] || BookOpen;
             return (
               <button
                 key={c}

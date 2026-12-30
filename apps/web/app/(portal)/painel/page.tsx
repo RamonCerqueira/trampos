@@ -187,6 +187,8 @@ export default function PainelPage() {
         verificado={user?.verificado}
       />
 
+      {user?.tipo==='EXECUTOR' && <Link href="/empresas" className="flex items-center gap-4 rounded-3xl p-5 bg-[#101D30] text-white border border-[#16C784]/40 hover:border-[#16C784]">
+<MapPin className="text-[#54F5B0] shrink-0"/><span className="flex-1"><strong className="block text-lg">Encontrar diárias</strong><span className="text-sm text-slate-300">Veja vagas no mapa e acompanhe suas candidaturas</span></span><ArrowRight className="text-[#54F5B0]"/></Link>}
       {/* Radar + Estatísticas Laterais */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Radar Regional em Tempo Real (Leaflet) */}

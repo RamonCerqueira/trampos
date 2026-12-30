@@ -1,0 +1,155 @@
+.te {
+  color: #132239;
+  overflow-wrap: anywhere;
+}
+.dark .te {
+  color: #f5f8fc;
+}
+.te section,
+.te .inscrito {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid #94a3b838;
+  background: white;
+  padding: clamp(14px, 2vw, 24px);
+}
+.dark .te section {
+  background: #101d30;
+}
+.te .inscrito {
+  background: #94a3b80a;
+  margin-top: 12px;
+}
+.te h2 {
+  font-weight: 850;
+  font-size: 1.24rem;
+  letter-spacing: -0.025em;
+  margin: 6px 0;
+}
+.te h3 {
+  font-weight: 700;
+  margin: 10px 0;
+}
+.te p {
+  font-size: 0.9rem;
+  color: #52647a;
+  margin: 7px 0;
+}
+.dark .te p {
+  color: #acbbce;
+}
+.te a,
+.te b {
+  color: #047857;
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+.dark .te a,
+.dark .te b {
+  color: #54f5b0;
+}
+.te .linha {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.te button,
+.te input,
+.te select {
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #94a3b854;
+  background: #94a3b80c;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: inherit;
+}
+.te button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.te button:hover {
+  border-color: #16c784;
+}
+.te button:disabled {
+  opacity: 0.5;
+}
+.te button.prim {
+  background: #16c784;
+  color: #091321;
+  border-color: transparent;
+}
+.te form,
+.te .agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+  margin: 16px 0;
+}
+.te label {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.te label input:not([type='checkbox']),
+.te label select {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+}
+.te .agenda {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+}
+.te .agenda label {
+  display: block;
+  margin: 8px 0;
+}
+.te input[type='checkbox'] {
+  accent-color: #16c784;
+  margin-right: 6px;
+}
+.te summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 14px 0;
+}
+.te option {
+  color: #132239;
+  background: white;
+}
+.te details {
+  margin: 12px 0;
+  border-top: 1px solid #94a3b835;
+}
+.te a:hover {
+  text-decoration: underline;
+}
+.te fieldset {
+  min-width: 0;
+}
+.te nav button {
+  flex-grow: 1;
+}
+.te header {
+  justify-content: space-between;
+}
+@media (max-width: 480px) {
+  .te button {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+  .te .linha > input {
+    width: 100%;
+  }
+}
+
+.te form input[type=file]{overflow:hidden}.te fieldset{width:100%;max-width:100%}.te .linha>select{min-width:0;text-overflow:ellipsis}.te section{overflow-wrap:anywhere}

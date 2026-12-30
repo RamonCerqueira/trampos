@@ -161,14 +161,14 @@ try {
     senha: admin.senha,
   });
   await api('admin/metricas', a);
-  async function enviarImagem() {
+  async function enviarImagem(dono = e, visitante = c) {
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
       'base64',
     );
     const form = new FormData();
     form.append('file', new Blob([png], { type: 'image/png' }), 'teste.png');
-    const headers = { authorization: 'Bearer ' + e };
+    const headers = { authorization: 'Bearer ' + dono };
     const resposta = await fetch(base + '/api/upload', {
       method: 'POST',
       headers,
@@ -180,8 +180,11 @@ try {
     const arquivo = await fetch(base + url, { headers });
     assert.deepEqual(Buffer.from(await arquivo.arrayBuffer()), png);
     assert.equal(
-      (await fetch(base + url, { headers: { authorization: 'Bearer ' + c } }))
-        .status,
+      (
+        await fetch(base + url, {
+          headers: { authorization: 'Bearer ' + visitante },
+        })
+      ).status,
       403,
     );
     console.log('Upload PNG, leitura e privacidade OK');
@@ -404,6 +407,190 @@ try {
     7,
   );
   console.log('VITRINE', slug);
+  {
+    const org = (token, acao, body = {}, neg = false) =>
+      api('empresas', token, { acao, ...body }, neg);
+    const local = {
+      nome: 'Centro',
+      cidade: 'São Paulo',
+      lat: -23.55,
+      lng: -46.63,
+      endereco: 'Rua de teste',
+    };
+    const cadastro = {
+      nome: 'Mercado QA',
+      razao: 'Mercado QA Ltda',
+      cnpj: (() => {
+        let n =
+          String(Math.floor(Math.random() * 90000000) + 10000000) + '0001';
+        for (let i = 0; i < 2; i++) {
+          let sum = 0;
+          for (let j = 0; j < n.length; j++)
+            sum += Number(n[j]) * (((n.length - j - 1) % 8) + 2);
+          n += String(((11 - (sum % 11)) % 11) % 10);
+        }
+        return n;
+      })(),
+      segmento: 'Varejo',
+      responsavel: 'QA',
+      documento: await enviarImagem(c, e),
+      local,
+    };
+    await org(e, 'cadastrar', cadastro, true);
+    const empresaId = (await org(c, 'cadastrar', cadastro)).id;
+    const cmd = (token, acao, params = {}, neg = false) =>
+      org(token, acao, { empresaId, ...params }, neg);
+    const turno = {
+      funcao: 'Atendente',
+      inicio: new Date(Date.now() + 600000).toISOString(),
+      fim: new Date(Date.now() + 36000000).toISOString(),
+      centavos: 18000,
+      necessarios: 4,
+      equipe: 3,
+      unidade: 0,
+      intervalo: 60,
+      regime: 'CLT',
+    };
+    await cmd(c, 'publicar', { turnos: [turno] }, true);
+    await cmd(c, 'moderar', { status: 'APROVADA', parecer: 'Teste' }, true);
+    await cmd(a, 'moderar', { status: 'APROVADA', parecer: 'Teste' });
+    await cmd(c, 'publicar', {
+      turnos: [turno, { ...turno, funcao: 'Caixa' }],
+    });
+    await cmd(c, 'publicar', { turnos: [turno] }, true);
+    const { turnos } = await api('empresas', c);
+    const [t, t2] = turnos;
+    const turnoId = t.id;
+    assert.equal(t.vagas, 1);
+    const vitrine = await api('empresas?publico=' + empresaId);
+    assert(!vitrine.cnpj && !vitrine.perfil);
+    const feed = await api('empresas', e);
+    assert(!feed.turnos[0].codigo && !feed.turnos[0].detalhes.local.endereco);
+    const pref = {horarios:[1],minimo:0,raio:25,centro:{lat:-23.5551,lng:-46.6123},compartilharDistancia:false};
+    await cmd(e,'agenda',pref);
+    await cmd(e, 'candidatar', { turnoId });
+    const inscricao = async()=> (await api('empresas', c)).turnos.find(x=>x.id===turnoId).candidatos[0];
+    assert.equal((await inscricao()).km,null);
+    await cmd(e,'agenda',{...pref,compartilharDistancia:true});
+    assert(Number.isInteger((await inscricao()).km));
+    assert(!JSON.stringify(await inscricao()).includes('centro'));
+    await cmd(e,'mensagem',{turnoId,texto:'Posso levar uniforme?'});
+    assert.equal((await inscricao()).registro.chat.at(-1).lado,'agente');
+    await cmd(terceiro.token, 'candidatar', { turnoId });
+    const res = await Promise.all(
+      [executor.id, terceiro.id].map((agente) =>
+        fetch(base + '/api/empresas', {
+          method: 'POST',
+          headers: {
+            authorization: 'Bearer ' + c,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            empresaId,
+            turnoId,
+            acao: 'selecionar',
+            agente,
+            referencia: 'QA-1',
+          }),
+        }),
+      ),
+    );
+    assert.equal(res.filter((r) => r.ok).length, 1);
+    const [escolhido, outro] = res[0].ok
+      ? [executor, terceiro]
+      : [terceiro, executor];
+    const passo = (token, acao, obj = {}, neg = false) =>
+      cmd(token, acao, { turnoId, agente: escolhido.id, ...obj }, neg);
+    const tok = escolhido.token;
+    await passo(outro.token, 'confirmar', {}, true);
+    await passo(tok, 'confirmar');
+    await cmd(tok, 'candidatar', { turnoId: t2.id }, true);
+    const pos = {
+      codigo: t.codigo,
+      latitude: local.lat,
+      longitude: local.lng,
+      precisao: 10,
+    };
+    await passo(tok, 'entrada', { ...pos, latitude: 0 }, true);
+    await passo(tok, 'entrada', { ...pos, codigo: 'erro' }, true);
+    for (const acao of ['entrada', 'pausa', 'retorno', 'saida'])
+      await passo(tok, acao, pos);
+    await passo(c, 'registrar', { meio: 'PIX' }, true);
+    await passo(tok, 'avaliar', { nota: 5, recebimento: 'INTEGRAL' }, true);
+    await passo(c, 'aprovar');
+    await passo(tok, 'avaliar', { nota: 5 }, true);
+    await passo(tok, 'avaliar', {
+      nota: 5,
+      recebimento: 'INTEGRAL',
+      comentario: 'privado-qa',
+    });
+    await passo(tok, 'avaliar', { nota: 1, recebimento: 'PARCIAL' }, true);
+    await passo(c, 'avaliar', { nota: 4 });
+    await passo(c, 'registrar', { meio: 'PIX' });
+    await passo(c, 'registrar', { meio: 'PIX' }, true);
+    await passo(c, 'avaliar', { nota: 1 }, true);
+    assert.equal(
+      (await api('usuarios/' + escolhido.id + '/publico')).diarias.media,
+      4,
+    );
+    const rep = await api('empresas?publico=' + empresaId);
+    assert.equal(rep.reputacao.integral, 1);
+    assert(!JSON.stringify(rep).includes('privado-qa'));
+    assert.equal((await api('empresas?publico=' + empresaId)).notas[0], 5);
+
+    const prof = await conta('CLIENTE', cpf());
+    await cmd(prof.token, 'unidade', local, true);
+    await cmd(c, 'gestor', { email: prof.email });
+    await cmd(prof.token, 'unidade', local, true);
+    await cmd(c, 'unidade', local);
+    await cmd(c, 'plano', { plano: 'Business' });
+    await cmd(a, 'plano', { plano: 'Business' });
+    await cmd(c, 'publicar', {
+      turnos: [{ ...turno, regime: 'Autônomo', funcao: 'Fotografia' }],
+    });
+    const foto = (await api('empresas', prof.token)).turnos.find(
+      (x) => x.funcao === 'Fotografia',
+    );
+    const op = (token, acao, body = {}, neg = false) =>
+      cmd(token, acao, { agente: outro.id, turnoId: foto.id, ...body }, neg);
+    await op(outro.token, 'candidatar');
+    await op(prof.token, 'selecionar', { referencia: 'Contrato de teste' });
+    await op(outro.token, 'confirmar');
+    await op(outro.token, 'entrada', { ...pos, codigo: foto.codigo });
+    await op(outro.token, 'saida');
+    await op(prof.token, 'contestar', { motivo: 'Conferir horas' });
+    await op(a, 'resolver', { status: 'CONCLUIDA', motivo: 'Teste resolvido' });
+    const sc = await saldo(c),
+      se = await saldo(outro.token);
+    await op(prof.token, 'pagar', { total: 20700 }, true);
+    await op(c, 'pagar', { total: 18000 }, true);
+    await op(c, 'pagar', { total: 20700 }, true);
+    await op(c, 'registrar', { meio: 'Transferência' });
+    const ver = async () =>
+      (await api('empresas?publico=' + empresaId)).reputacao;
+    assert.equal((await ver()).respostas, 1);
+    await op(outro.token, 'avaliar', { nota: 2, recebimento: 'PARCIAL' });
+    assert.equal((await ver()).parcial, 1);
+    await op(c, 'regularizar', {}, true);
+    await op(outro.token, 'regularizar');
+    await op(outro.token, 'regularizar', {}, true);
+    assert.equal((await ver()).regularizado, 1);
+    assert.equal((await ver()).media, 3.5);
+    assert.equal(await saldo(c), sc);
+    assert.equal(await saldo(outro.token), se);
+    await cmd(c, 'gestor', { email: prof.email });
+    assert.equal((await api('empresas', prof.token)).empresas.length, 0);
+    assert.equal(t.detalhes.modalidade, 'ESCALA');
+    const avulsa = { ...turno, modalidade: 'AVULSA', funcao: 'Recepção', equipe: 0, necessarios: 2 };
+    await cmd(e, 'publicar', { turnos: [avulsa] }, true);
+    await cmd(c, 'publicar', { turnos: [{ ...avulsa, equipe: 1 }] }, true);
+    await cmd(c, 'publicar', { turnos: [avulsa, { ...turno, funcao: 'Barista' }] }, true);
+    await cmd(c, 'publicar', { turnos: [avulsa] });
+    const diaria = (await api('empresas', c)).turnos.find(x => x.funcao === avulsa.funcao);
+    assert.equal(diaria.detalhes.modalidade, 'AVULSA');
+    assert.equal(diaria.vagas, 2);
+    console.log('EMPRESAS OK');
+  }
   await api('autenticacao/logout', c, {});
   console.log('Fluxo concluído');
 } finally {

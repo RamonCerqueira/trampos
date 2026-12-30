@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -23,6 +23,8 @@ type Formulario = z.infer<typeof schema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const [empresa,setEmpresa]=useState(false);
+  useEffect(()=>{setEmpresa(new URLSearchParams(location.search).get('voltar')?.split('?')[0]==='/empresas')},[]);
   const [erro, setErro] = useState<string | null>(null);
 
   const {
@@ -46,7 +48,7 @@ export default function LoginPage() {
       });
 
       const voltar=new URLSearchParams(window.location.search).get('voltar')||'';
-      router.push(/^\/(suporte|missoes\/criar|perfil\/[a-f\d-]{36})(\?|$)/i.test(voltar)?voltar:'/painel');
+      router.push(/^\/(empresas|suporte|missoes\/criar|perfil\/[a-f\d-]{36})(\?|$)/i.test(voltar)?voltar:'/painel');
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'E-mail ou senha incorretos. Tente novamente.';
       setErro(msg);
@@ -122,7 +124,7 @@ export default function LoginPage() {
             <p className="text-sm text-[#8290A5]">
               Ainda não tem uma conta?{' '}
               <Link
-                href="/cadastro"
+                href={empresa?'/cadastro?tipo=empresa':'/cadastro'}
                 className="text-[#54F5B0] font-bold hover:underline"
               >
                 Cadastre-se grátis
@@ -178,10 +180,10 @@ export default function LoginPage() {
                   Manter conectado
                 </label>
                 <Link
-                  href="/ajuda"
-                  className="text-xs font-semibold text-[#8290A5] hover:text-[#54F5B0] transition-colors"
+                  href="/esqueci-senha"
+                  className="text-xs font-semibold text-[#54F5B0] hover:underline transition-colors"
                 >
-                  Precisa de ajuda?
+                  Esqueci minha senha
                 </Link>
               </div>
 

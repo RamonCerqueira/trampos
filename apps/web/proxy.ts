@@ -32,8 +32,12 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const payload = extrairPayloadValido(token);
 
-  const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/cadastro');
-  const isPublicLanding = /^\/(agente|contratante)\/[a-z0-9-]{3,30}$/.test(pathname) || pathname === '/' || pathname === '/ajuda' || /^\/perfil\/[a-f\d-]{36}$/i.test(pathname);
+  const isAuthPage =
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/cadastro') ||
+    pathname.startsWith('/esqueci-senha') ||
+    pathname.startsWith('/redefinir-senha');
+  const isPublicLanding = /^\/empresa\/[a-f0-9-]{36}$/i.test(pathname) || /^\/(agente|contratante)\/[a-z0-9-]{3,30}$/.test(pathname) || pathname === '/' || pathname === '/ajuda' || /^\/perfil\/[a-f\d-]{36}$/i.test(pathname);
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
 
   // Usuário autenticado acessando /login ou /cadastro vai direto para o painel
@@ -53,7 +57,7 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '';
-    if (pathname==='/suporte'||pathname==='/missoes/criar') url.searchParams.set('voltar',pathname+request.nextUrl.search);
+    if (pathname==='/empresas'||pathname==='/suporte'||pathname==='/missoes/criar') url.searchParams.set('voltar',pathname+request.nextUrl.search);
     const res = NextResponse.redirect(url);
     if (token) {
       res.cookies.delete('token');

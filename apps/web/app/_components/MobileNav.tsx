@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
-  Target, 
+  Building2, Target,
   Wallet, 
   MessageSquare, 
   User 
@@ -13,6 +13,7 @@ import { clsx } from 'clsx';
 
 const mobileMenuItems = [
   { icon: LayoutDashboard, label: 'Início', href: '/painel' },
+  { icon: Building2, label: 'Diárias', href: '/empresas' },
   { icon: Target, label: 'Missões', href: '/missoes' },
   { icon: MessageSquare, label: 'Chat', href: '/chat' },
   { icon: Wallet, label: 'Carteira', href: '/carteira' },

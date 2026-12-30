@@ -269,6 +269,20 @@ export default function Publico({ perfil, url }: { perfil: any; url: string }) {
               </div>
             </>
           )}
+          {agente && perfil.diarias?.total > 0 && (
+            <section className="rounded-xl p-4 bg-slate-50">
+              <h2 className="font-bold text-xl">Diárias em empresas</h2>
+              <p>
+                {perfil.diarias.total} concluídas ·{' '}
+                {perfil.diarias.avaliacoes
+                  ? perfil.diarias.media.toFixed(1) +
+                    ' ★ em ' +
+                    perfil.diarias.avaliacoes +
+                    ' avaliações de contratantes'
+                  : 'Sem avaliações de contratantes'}
+              </p>
+            </section>
+          )}
           <h2 id="avaliacoes" className="font-bold text-xl">
             Avaliações recebidas ({s.totalAvaliacoes})
           </h2>

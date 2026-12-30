@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Building2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -72,6 +73,9 @@ type Formulario = z.infer<typeof schema>;
 
 export default function CadastroPage() {
   const router = useRouter();
+  const [empresa,setEmpresa]=useState(false);
+  useEffect(()=>{setEmpresa(new URLSearchParams(location.search).get('tipo')==='empresa')},[]);
+  const login=empresa?'/login?voltar=%2Fempresas':'/login';
   const [erro, setErro] = useState<string | null>(null);
 
   const {
@@ -104,7 +108,7 @@ export default function CadastroPage() {
         }),
       });
 
-      router.push('/login');
+      router.push(login);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Falha ao criar conta. Tente novamente.';
       setErro(msg);
@@ -171,7 +175,7 @@ export default function CadastroPage() {
             <h1 className="text-3xl font-black text-[#F5F8FC] tracking-tight">Criar sua conta</h1>
             <p className="text-sm text-[#8290A5]">
               Já tem uma conta?{' '}
-              <Link href="/login" className="text-[#54F5B0] font-bold hover:underline">
+              <Link href={login} className="text-[#54F5B0] font-bold hover:underline">
                 Fazer login
               </Link>
             </p>
@@ -185,10 +189,10 @@ export default function CadastroPage() {
               <div className="grid grid-cols-2 gap-3.5">
                 <button
                   type="button"
-                  onClick={() => setValue('tipo', 'CLIENTE')}
+                  onClick={() => {setEmpresa(false);setValue('tipo', 'CLIENTE')}}
                   className={clsx(
                     'flex items-center gap-3.5 p-4 rounded-2xl border transition-all text-left',
-                    tipoSelecionado === 'CLIENTE'
+                    !empresa && tipoSelecionado === 'CLIENTE'
                       ? 'border-[#16C784] bg-[#16C784]/12 text-[#F5F8FC]'
                       : 'border-white/10 bg-[#091321]/70 text-[#8290A5] hover:border-white/20'
                   )}
@@ -196,7 +200,7 @@ export default function CadastroPage() {
                   <div
                     className={clsx(
                       'h-10 w-10 rounded-xl flex items-center justify-center shrink-0',
-                      tipoSelecionado === 'CLIENTE'
+                      !empresa && tipoSelecionado === 'CLIENTE'
                         ? 'bg-[#16C784] text-[#091321]'
                         : 'bg-white/5 text-[#8290A5]'
                     )}
@@ -211,7 +215,7 @@ export default function CadastroPage() {
 
                 <button
                   type="button"
-                  onClick={() => setValue('tipo', 'EXECUTOR')}
+                  onClick={() => {setEmpresa(false);setValue('tipo', 'EXECUTOR')}}
                   className={clsx(
                     'flex items-center gap-3.5 p-4 rounded-2xl border transition-all text-left',
                     tipoSelecionado === 'EXECUTOR'
@@ -234,13 +238,17 @@ export default function CadastroPage() {
                     <p className="text-[11px] text-[#8290A5]">Quero realizar</p>
                   </div>
                 </button>
+                <button type="button" aria-pressed={empresa} onClick={()=>{setEmpresa(true);setValue('tipo','CLIENTE')}} className={'col-span-full rounded-2xl border flex items-center gap-3 p-4 text-left '+(empresa?'border-[#54F5B0] bg-[#54F5B0]/10 text-[#54F5B0]':'border-white/10 text-white')}>
+                  <Building2 size={22}/><span><strong className="block uppercase text-xs tracking-wider">Sou empresa</strong><span className="text-xs text-[#abb8cb]">Quero contratar para diárias e cobrir folgas da escala 5x2</span></span>
+                </button>
+                {empresa && <p className="col-span-full text-sm text-[#c4d2e6]">Etapa 1 de 2 · Crie a conta do responsável. Depois de entrar, cadastre o CNPJ, o comprovante e a unidade. A publicação é liberada após aprovação.</p>}
               </div>
 
               {/* Linha 1: Nome + CPF */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-[#CBD5E1] ml-1">
-                    Nome Completo
+                    {empresa?'Nome do responsável':'Nome Completo'}
                   </label>
                   <div className="relative group">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8290A5] group-focus-within:text-[#16C784] transition-colors" />
@@ -261,7 +269,7 @@ export default function CadastroPage() {
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-[#CBD5E1] ml-1">
-                    CPF
+                    {empresa?'CPF do responsável':'CPF'}
                   </label>
                   <div className="relative group">
                     <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8290A5] group-focus-within:text-[#16C784] transition-colors" />
@@ -408,7 +416,7 @@ export default function CadastroPage() {
                   <div className="h-5 w-5 border-2 border-[#091321]/30 border-t-[#091321] rounded-full animate-spin" />
                 ) : (
                   <>
-                    Criar minha conta agora
+                    {empresa?'Criar conta do responsável':'Criar minha conta agora'}
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}

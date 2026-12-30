@@ -476,3 +476,87 @@ model AgenteFavorito {
   @@id([clienteId,agenteId])
   @@map("trampos_favoritos")
 }
+
+model Empresa {
+  assinatura String? @unique
+  clienteStripe String? @unique
+  checkout String? @unique
+  id         String   @id @default(uuid())
+  dono       String   @unique
+  cnpj       String   @unique
+  nome       String
+  perfil     Json
+  status     String   @default("PENDENTE")
+  parecer    String   @default("")
+  plano      String   @default("Básico")
+  solicitado String?
+  gestores   String[] @default([])
+  unidades   Json     @default("[]")
+  criado     DateTime @default(now())
+  turnos     Turno[]
+
+  @@map("te_empresas")
+}
+
+model Turno {
+  id         String      @id @default(uuid())
+  empresaId  String
+  empresa    Empresa     @relation(fields: [empresaId], references: [id])
+  inicio     DateTime
+  fim        DateTime
+  funcao     String
+  vagas      Int
+  centavos   Int
+  detalhes   Json
+  codigo     String      @default(uuid())
+  status     String      @default("ABERTO")
+  candidatos Inscricao[]
+
+  @@index([empresaId, inicio])
+  @@index([status, inicio])
+  @@map("te_turnos")
+}
+
+model Inscricao {
+  id       String   @id @default(uuid())
+  turnoId  String
+  turno    Turno    @relation(fields: [turnoId], references: [id])
+  agente   String
+  status   String   @default("CANDIDATO")
+  registro Json     @default("{}")
+  criado   DateTime @default(now())
+
+  @@unique([turnoId, agente])
+  @@index([agente, status])
+  @@map("te_inscricoes")
+}
+
+model AgendaAgente {
+  usuarioId String @id
+  dados     Json
+
+  @@map("te_agendas")
+}
+
+model AcaoEmpresa {
+  id     String   @id @default(uuid())
+  autor  String
+  acao   String
+  alvo   String
+  criado DateTime @default(now())
+
+  @@index([alvo, criado])
+  @@map("te_historico")
+}
+
+model TokenRedefinicaoSenha {
+  id        String    @id @default(uuid())
+  usuarioId String
+  tokenHash String    @unique
+  expiraEm  DateTime
+  usadoEm   DateTime?
+  criadoEm  DateTime  @default(now())
+
+  @@index([usuarioId, criadoEm])
+  @@map("tokens_redefinicao_senha")
+}

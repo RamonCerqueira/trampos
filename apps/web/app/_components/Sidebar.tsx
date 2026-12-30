@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   LifeBuoy, BookOpen,
   LayoutDashboard,
-  Target,
+  Building2, Target,
   Wallet,
   MessageSquare,
   Bell,
@@ -24,6 +24,7 @@ import { apiFetch } from '../_lib/api';
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'Painel', href: '/painel' },
+  { icon: Building2, label: 'Empresas e diárias', href: '/empresas' },
   { icon: Target, label: 'Missões', href: '/missoes' },
   { icon: Wallet, label: 'Carteira', href: '/carteira' },
   { icon: MessageSquare, label: 'Chat', href: '/chat' },

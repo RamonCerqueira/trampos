@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Briefcase,
+  Download,
   CheckCircle2,
   ChevronDown,
   MapPin,
@@ -43,7 +44,7 @@ export function StorytellingSection({ sectionRef, activeScene }: StorytellingSec
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -18 }}
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-7"
+                  className="space-y-4 sm:space-y-6"
                 >
                   <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-[#16C784]/30 backdrop-blur-md text-[#54F5B0] text-xs font-semibold tracking-wide">
                     <span className="h-2 w-2 rounded-full bg-[#16C784] animate-pulse" />
@@ -60,7 +61,7 @@ export function StorytellingSection({ sectionRef, activeScene }: StorytellingSec
                     e execução perto de você.
                   </p>
 
-                  <div className="flex flex-col sm:flex-row gap-3.5 pt-1">
+                  <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3.5 pt-1">
                     <Link
                       href="/missoes/criar"
                       className="group inline-flex items-center justify-center gap-3 px-7 py-4 rounded-2xl bg-[#16C784] text-[#091321] font-bold text-sm hover:bg-[#54F5B0] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(22,199,132,0.55)]"
@@ -77,6 +78,15 @@ export function StorytellingSection({ sectionRef, activeScene }: StorytellingSec
                       Quero trabalhar
                     </Link>
                   </div>
+                  <a
+                    href="/assets/android/Trampos-1.0.0.apk"
+                    download="Trampos-1.0.0.apk"
+                    className="group flex w-full sm:w-fit items-center justify-center gap-3 rounded-2xl border border-[#16C784]/50 bg-[#091321]/90 px-5 py-3 text-sm font-bold text-[#54F5B0] transition-colors hover:bg-[#11372F] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#54F5B0]"
+                  >
+                    <Download aria-hidden="true" className="size-5 shrink-0 transition-transform group-hover:translate-y-0.5" />
+                    <span>Baixar app para Android</span>
+                    <span className="border-l border-white/20 pl-3 text-xs text-slate-300">APK</span>
+                  </a>
                 </motion.div>
               )}
 

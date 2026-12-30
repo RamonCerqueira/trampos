@@ -123,6 +123,16 @@ export async function GET(
         orderBy: { criadoEm: 'desc' },
       }),
     ]);
+    const diarias =
+      u.tipo === 'EXECUTOR'
+        ? await db.inscricao.findMany({
+            where: { agente: id, status: 'CONCLUIDA' },
+            select: { registro: true },
+          })
+        : [];
+    const estrelas = diarias
+      .map((x: any) => x.registro.notaAgente)
+      .filter(Boolean);
     const contagem = (status: string) =>
       fases.find((x) => x.status === status)?._count || 0;
     const ok = contagem('CONCLUIDA'),
@@ -150,6 +160,13 @@ export async function GET(
           pref && perfil?.bannerUrl
             ? '/api/usuarios/' + id + '/publico?imagem=capa'
             : null,
+        diarias: {
+          total: diarias.length,
+          avaliacoes: estrelas.length,
+          media: estrelas.length
+            ? estrelas.reduce((a, b) => a + b, 0) / estrelas.length
+            : null,
+        },
         reputacao: resumo._avg.nota,
         avaliacoes: notas,
         stats: {

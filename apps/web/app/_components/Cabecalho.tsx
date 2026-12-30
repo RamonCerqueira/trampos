@@ -102,7 +102,7 @@ export function Cabecalho() {
     <header className="sticky top-0 z-30 flex h-20 w-full items-center justify-between border-b border-slate-200/70 dark:border-white/[0.06] bg-white/80 dark:bg-[#091321]/85 px-4 md:px-8 backdrop-blur-xl">
       <div className="flex items-center gap-6 flex-1 min-w-0">
         <div className="md:hidden">
-          <BrandLogo size="sm" />
+          <BrandLogo size="sm" className="max-[499px]:[&>span]:hidden" />
         </div>
 
         {/* Busca funcional */}
@@ -124,7 +124,7 @@ export function Cabecalho() {
         </form>
       </div>
 
-      <div className="flex items-center gap-3 md:gap-4">
+      <div className="flex items-center gap-1 sm:gap-3 md:gap-4">
         {/* Notificações */}
         <div className="relative" ref={dropdownRef}>
           <button

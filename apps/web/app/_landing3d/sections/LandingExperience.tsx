@@ -126,7 +126,7 @@ export function LandingExperience() {
             <a href="#categorias" className="hover:text-[#F5F8FC] transition-colors">
               Categorias
             </a>
-            <a href="#elite" className="hover:text-[#54F5B0] transition-colors">
+            <a href="/empresas" className="text-[#54F5B0]">Empresas</a><a href="#elite" className="hover:text-[#54F5B0] transition-colors">
               Elite 5%
             </a>
             <a href="/ajuda" className="hover:text-[#F5F8FC] transition-colors">
@@ -158,7 +158,7 @@ export function LandingExperience() {
 
         {/* Seções editoriais limpas abaixo da experiência cinematográfica */}
         <div className="relative bg-gradient-to-b from-[#091321]/85 via-[#091321] to-[#091321]">
-          <HowItWorksSection />
+          <section className="mx-auto max-w-5xl p-6 py-16 text-white"><h2 className="text-3xl font-black">Trampos Empresas</h2><p className="my-4">Organize as folgas da equipe, publique turnos e encontre profissionais da sua região. Para cadastrar sua empresa, entre como contratante.</p><div className="flex flex-wrap gap-5 font-bold text-[#54F5B0]"><a href="/missoes/criar">Preciso de um serviço</a><a href="/empresas">Quero trabalhar</a><a href="/empresas">Sou uma empresa →</a></div></section><HowItWorksSection />
           <SecuritySection />
           <AudienceSection />
           <CategoriesSection />

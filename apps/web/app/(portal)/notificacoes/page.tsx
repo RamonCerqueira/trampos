@@ -125,6 +125,7 @@ export default function NotificacoesPage() {
         router.push((String(notif.tipo)==='SUPORTE_ADMIN'?'/admin/suporte':'/suporte')+(numero?'?numero='+numero:''));
         return;
       }
+      if(String(notif.tipo)==='EMPRESAS'){router.push('/empresas');return}
       if(String(notif.tipo)==='CONVITE'){const id=notif.mensagem?.match(/[0-9a-f-]{36}/i)?.[0];router.push(id?'/missoes/'+id:'/missoes');return}
       switch (notif.tipo) {
       case 'MISSAO':
