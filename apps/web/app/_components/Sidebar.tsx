@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { BrandMark } from './BrandLogo';
 import { useSidebar } from '../_context/SidebarContext';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../_lib/api';
@@ -82,9 +83,10 @@ export function Sidebar() {
           href="/painel"
           className={clsx('flex items-center group', collapsed ? 'mx-auto' : 'gap-3')}
         >
-          <div className="h-10 w-10 rounded-xl bg-[#091321] dark:bg-[#101D30] border border-white/10 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-            <img src="/assets/images/logoSemNome.png" alt="Trampos" className="h-6 w-6 object-contain" />
-          </div>
+          <BrandMark
+            size={collapsed ? 30 : 32}
+            className="transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-0.5 drop-shadow-[0_4px_12px_rgba(22,199,132,0.28)]"
+          />
           {!collapsed && (
             <div className="flex flex-col">
               <span className="font-black text-xl tracking-tight text-slate-900 dark:text-[#F5F8FC] leading-none">
