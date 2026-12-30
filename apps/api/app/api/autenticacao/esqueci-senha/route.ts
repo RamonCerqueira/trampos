@@ -68,12 +68,18 @@ export async function POST(req: NextRequest) {
       select: { id: true, nome: true, email: true, ativo: true },
     });
 
-    // Resposta sempre genérica para impedir enumeração de e-mails
-    const mensagemPadrao =
-      'Se este e-mail estiver cadastrado, enviaremos um link para redefinir sua senha em instantes.';
+    if (!usuario) {
+      return NextResponse.json(
+        { ok: false, codigo: 'EMAIL_NAO_ENCONTRADO', mensagem: 'Não encontramos nenhuma conta cadastrada com este e-mail.' },
+        { status: 404 }
+      );
+    }
 
-    if (!usuario || !usuario.ativo) {
-      return NextResponse.json({ ok: true, mensagem: mensagemPadrao }, { status: 200 });
+    if (!usuario.ativo) {
+      return NextResponse.json(
+        { ok: false, codigo: 'CONTA_INATIVA', mensagem: 'Esta conta está temporariamente desativada. Fale com o suporte.' },
+        { status: 403 }
+      );
     }
 
     const tokenPuro = randomBytes(32).toString('hex');
@@ -102,7 +108,25 @@ export async function POST(req: NextRequest) {
       emailEnviado: enviado,
     });
 
-    return NextResponse.json({ ok: true, mensagem: mensagemPadrao, emailEnviado: enviado }, { status: 200 });
+    if (!enviado) {
+      return NextResponse.json(
+        {
+          ok: false,
+          codigo: 'FALHA_ENVIO_EMAIL',
+          mensagem: 'Não foi possível enviar o e-mail de redefinição agora. Tente novamente em instantes.',
+        },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        mensagem: `Enviamos um link de redefinição para ${usuario.email}. Ele é válido por 1 hora.`,
+        emailEnviado: true,
+      },
+      { status: 200 }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { mensagem: err?.message ?? 'Não foi possível processar a solicitação.' },

@@ -1,8 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Mail, ArrowLeft, ArrowRight, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import {
+  Mail,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
+  UserPlus,
+} from 'lucide-react';
 import { apiFetch } from '../../_lib/api';
 import { BrandLogo } from '../../_components/BrandLogo';
 
@@ -11,12 +20,21 @@ export default function EsqueciSenhaPage() {
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [naoEncontrado, setNaoEncontrado] = useState(false);
   const [mensagem, setMensagem] = useState('');
+  const [cooldown, setCooldown] = useState(0);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const solicitarLink = async () => {
     setErro(null);
-    if (!email.trim()) {
+    setNaoEncontrado(false);
+    const limpo = email.trim();
+    if (!limpo) {
       setErro('Informe o seu e-mail cadastrado.');
       return;
     }
@@ -25,18 +43,25 @@ export default function EsqueciSenhaPage() {
     try {
       const res = await apiFetch<{ ok: boolean; mensagem: string }>('/api/autenticacao/esqueci-senha', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email: limpo }),
       });
-      setMensagem(
-        res.mensagem ||
-          'Se este e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.'
-      );
+      setMensagem(res.mensagem || `Enviamos um link de redefinição para ${limpo}.`);
       setEnviado(true);
+      setCooldown(60);
     } catch (err: any) {
-      setErro(err?.message ?? 'Não foi possível enviar o link. Tente novamente.');
+      const msg = String(err?.message ?? 'Não foi possível enviar o link. Tente novamente.');
+      setErro(msg);
+      if (msg.toLowerCase().includes('não encontramos nenhuma conta')) {
+        setNaoEncontrado(true);
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await solicitarLink();
   };
 
   return (
@@ -59,7 +84,7 @@ export default function EsqueciSenhaPage() {
 
         <div className="p-7 sm:p-8 rounded-3xl bg-[#101D30]/90 border border-white/10 shadow-2xl space-y-6">
           {enviado ? (
-            <div className="text-center space-y-5 py-3">
+            <div className="text-center space-y-5 py-2">
               <div className="mx-auto h-14 w-14 rounded-2xl bg-[#16C784]/15 border border-[#16C784]/35 flex items-center justify-center text-[#16C784]">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
@@ -67,15 +92,35 @@ export default function EsqueciSenhaPage() {
                 <h1 className="text-2xl font-black tracking-tight text-[#F5F8FC]">
                   Confira seu e-mail
                 </h1>
-                <p className="text-sm text-[#8290A5] leading-relaxed">{mensagem}</p>
+                <p className="text-sm text-[#C5D0DF] leading-relaxed">{mensagem}</p>
+                <p className="text-xs text-[#8290A5]">
+                  Não encontrou na caixa de entrada? Confira a pasta de Spam ou Promoções.
+                </p>
               </div>
-              <Link
-                href="/login"
-                className="w-full h-11 rounded-xl bg-[#16C784] hover:bg-[#19d98f] text-[#091321] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                Voltar para o login
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+
+              <div className="space-y-2.5 pt-1">
+                <Link
+                  href="/login"
+                  className="w-full h-11 rounded-xl bg-[#16C784] hover:bg-[#19d98f] text-[#091321] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  Voltar para o login
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || loading}
+                  onClick={solicitarLink}
+                  className="w-full h-10 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-bold text-[#C5D0DF] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  {cooldown > 0 ? `Reenviar e-mail em ${cooldown}s` : 'Reenviar e-mail'}
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -89,9 +134,20 @@ export default function EsqueciSenhaPage() {
               </div>
 
               {erro && (
-                <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-red-500/12 border border-red-500/30 text-red-400 text-xs font-semibold">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{erro}</span>
+                <div className="p-3.5 rounded-xl bg-red-500/12 border border-red-500/30 text-red-400 text-xs font-semibold space-y-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{erro}</span>
+                  </div>
+                  {naoEncontrado && (
+                    <Link
+                      href="/cadastro"
+                      className="inline-flex items-center gap-1.5 text-[#54F5B0] hover:underline font-bold"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                      Criar uma conta grátis agora
+                    </Link>
+                  )}
                 </div>
               )}
 
@@ -105,7 +161,10 @@ export default function EsqueciSenhaPage() {
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (erro) setErro(null);
+                      }}
                       placeholder="exemplo@email.com"
                       required
                       className="w-full h-12 pl-11 pr-4 rounded-xl border border-white/10 bg-[#091321] text-[#F5F8FC] placeholder:text-[#64748B] text-sm outline-none focus:border-[#16C784] focus:ring-2 focus:ring-[#16C784]/20 transition-all"
@@ -121,7 +180,7 @@ export default function EsqueciSenhaPage() {
                   {loading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Enviando...
+                      Verificando e enviando...
                     </>
                   ) : (
                     <>
