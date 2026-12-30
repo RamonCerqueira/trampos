@@ -57,52 +57,74 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#091321] text-[#F5F8FC]">
-      {/* Lado Esquerdo: Identidade & Confiança */}
-      <div className="hidden md:flex md:w-[48%] bg-[#0B1626] border-r border-white/10 p-12 lg:p-16 flex-col justify-between relative overflow-hidden">
-        <div className="absolute -top-32 -right-32 w-96 h-96 bg-[#16C784]/12 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-[#54F5B0]/8 rounded-full blur-[120px] pointer-events-none" />
+      {/* Lado Esquerdo: Cidade 3D Cinemática + Identidade */}
+      <div className="hidden md:flex md:w-[50%] bg-[#07101C] border-r border-white/[0.08] p-10 lg:p-14 flex-col justify-between relative overflow-hidden">
+        {/* Render 3D real da cidade com vinheta e contraste */}
+        <img
+          src="/assets/3d/frames/frame_045.webp"
+          alt="Cidade Missão Cumprida 3D"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-55 scale-105 pointer-events-none select-none"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#091321] via-[#091321]/65 to-[#091321]/80 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#091321]/85 via-transparent to-[#091321]/60 pointer-events-none" />
+        <div className="absolute -bottom-24 right-0 w-96 h-96 bg-[#16C784]/15 rounded-full blur-[120px] pointer-events-none" />
 
         <Link href="/" className="relative z-10 inline-flex items-center gap-3 w-fit">
-          <BrandLogo size="lg" tone="light" />
+          <BrandLogo size="md" tone="light" />
         </Link>
 
-        <div className="relative z-10 space-y-6 max-w-md">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-[#16C784]/30 text-[#54F5B0] text-xs font-semibold">
-            <span className="h-2 w-2 rounded-full bg-[#16C784]" />
-            Acesso seguro ao portal
+        <div className="relative z-10 space-y-6 max-w-lg my-auto py-8">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#091321]/75 backdrop-blur-md border border-[#16C784]/35 text-[#54F5B0] text-xs font-semibold shadow-lg">
+            <span className="h-2 w-2 rounded-full bg-[#16C784] animate-pulse" />
+            Marketplace hiperlocal de missões
           </div>
-          <h2 className="text-4xl lg:text-5xl font-black leading-[1.05] tracking-tight text-[#F5F8FC]">
+
+          <h2 className="text-4xl lg:text-5xl font-black leading-[1.04] tracking-tight text-[#F5F8FC] drop-shadow-sm">
             Resolva tudo.
             <br />
             <span className="text-[#16C784]">Ganhe com isso.</span>
           </h2>
-          <p className="text-[#8290A5] text-base leading-relaxed">
-            Gerencie suas missões, acompanhe provas de entrega e movimente seu saldo via PIX com
-            proteção em Escrow.
+
+          <p className="text-[#C5D0DF] text-sm lg:text-base leading-relaxed max-w-md">
+            Publique tarefas em segundos, acompanhe o agente no mapa em tempo real e pague com
+            proteção em Escrow via PIX.
           </p>
+
+          {/* Mini cards glassmorphism da interface real */}
+          <div className="flex flex-wrap gap-3 pt-2">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#0D192B]/80 backdrop-blur-xl border border-white/10 shadow-xl">
+              <div className="h-8 w-8 rounded-xl bg-[#16C784]/15 flex items-center justify-center text-[#16C784]">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold text-[#F5F8FC] leading-none">Escrow Ativo</p>
+                <p className="text-[10px] text-[#8290A5] mt-0.5 leading-none">Pagamento protegido</p>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#0D192B]/80 backdrop-blur-xl border border-white/10 shadow-xl">
+              <div className="h-8 w-8 rounded-xl bg-sky-500/15 flex items-center justify-center text-sky-400">
+                <Camera className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold text-[#F5F8FC] leading-none">Prova GPS</p>
+                <p className="text-[10px] text-[#8290A5] mt-0.5 leading-none">Entrega auditável</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="relative z-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-8">
-          <div className="space-y-1.5">
-            <ShieldCheck className="h-5 w-5 text-[#16C784]" />
-            <p className="text-xs font-bold text-[#F5F8FC]">Escrow Ativo</p>
-            <p className="text-[11px] text-[#8290A5]">Saldo protegido</p>
-          </div>
-          <div className="space-y-1.5">
-            <Camera className="h-5 w-5 text-[#16C784]" />
-            <p className="text-xs font-bold text-[#F5F8FC]">Comprovação</p>
-            <p className="text-[11px] text-[#8290A5]">Entrega auditável</p>
-          </div>
-          <div className="space-y-1.5">
-            <Wallet className="h-5 w-5 text-[#16C784]" />
-            <p className="text-xs font-bold text-[#F5F8FC]">PIX Nativo</p>
-            <p className="text-[11px] text-[#8290A5]">Saque na carteira</p>
-          </div>
+        <div className="relative z-10 flex items-center justify-between gap-4 border-t border-white/10 pt-5 text-[11px] text-[#9AA8BD]">
+          <span className="inline-flex items-center gap-1.5">
+            <Wallet className="h-3.5 w-3.5 text-[#16C784]" />
+            PIX nativo na carteira
+          </span>
+          <span>Trampos • Missão Cumprida</span>
         </div>
       </div>
 
       {/* Lado Direito: Formulário Limpo */}
-      <div className="w-full md:w-[52%] flex flex-col justify-center items-center p-6 sm:p-12 lg:p-20 bg-[#091321]">
+      <div className="w-full md:w-[50%] flex flex-col justify-center items-center p-6 sm:p-10 lg:p-16 bg-[#091321] relative">
         <div className="w-full max-w-md space-y-8">
           <div className="flex items-center justify-between md:hidden pb-2">
             <Link href="/">
