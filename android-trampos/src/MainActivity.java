@@ -38,7 +38,13 @@ public final class MainActivity extends Activity {
         failed=false;
         error.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
-        web.loadUrl(HOME);
+        web.loadUrl(destino(getIntent()));
+    }
+    private String destino(Intent intent){
+        return "br.com.genioplay.trampos.AVISOS".equals(intent.getAction())?BASE+"/notificacoes":HOME;
+    }
+    @Override protected void onNewIntent(Intent i){
+        super.onNewIntent(i);setIntent(i);retry();
     }
     private void showError(){
         failed=true;
@@ -84,9 +90,10 @@ public final class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setGeolocationEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString()+" TramposAndroid/1.0");
+        s.setUserAgentString(s.getUserAgentString()+" TramposAndroid/1.1");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+        web.addJavascriptInterface(new Alertas.Sinal(this),"TramposAvisos");
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req) {
                 if(!req.isForMainFrame()) return false;
@@ -132,6 +139,11 @@ public final class MainActivity extends Activity {
             }
         });
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
+           && !getPreferences(MODE_PRIVATE).getBoolean("solicitou",false)){
+            getPreferences(MODE_PRIVATE).edit().putBoolean("solicitou",true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},13);
+        }
         retry();
     }
     private boolean hasLocation(){
@@ -144,6 +156,7 @@ public final class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int id,String[] p,int[] results){
         super.onRequestPermissionsResult(id,p,results);
         if(id==12)finishGeo();
+        if(id==13)Alertas.iniciar(this);
     }
     @Override protected void onActivityResult(int id,int result,Intent data){
         super.onActivityResult(id,result,data);
@@ -158,7 +171,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){back();}
     @Override protected void onPause(){web.onPause();CookieManager.getInstance().flush();super.onPause();}
-    @Override protected void onResume(){super.onResume();web.onResume();}
+    @Override protected void onResume(){super.onResume();web.onResume();Alertas.iniciar(this);}
     @Override protected void onDestroy(){
         if(files!=null)files.onReceiveValue(null);
         if(geo!=null)geo.invoke(origin,false,false);

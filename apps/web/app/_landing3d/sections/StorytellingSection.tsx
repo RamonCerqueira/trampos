@@ -79,8 +79,8 @@ export function StorytellingSection({ sectionRef, activeScene }: StorytellingSec
                     </Link>
                   </div>
                   <a
-                    href="/assets/android/Trampos-1.0.0.apk"
-                    download="Trampos-1.0.0.apk"
+                    href="/assets/android/Trampos-1.1.0.apk"
+                    download="Trampos-1.1.0.apk"
                     className="group flex w-full sm:w-fit items-center justify-center gap-3 rounded-2xl border border-[#16C784]/50 bg-[#091321]/90 px-5 py-3 text-sm font-bold text-[#54F5B0] transition-colors hover:bg-[#11372F] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#54F5B0]"
                   >
                     <Download aria-hidden="true" className="size-5 shrink-0 transition-transform group-hover:translate-y-0.5" />

@@ -19,7 +19,7 @@ export function Cabecalho() {
   const [loading, setLoading] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const socket = useSocket();
+  const socket = useSocket(user?.id);
 
   useEffect(() => {
     async function loadData() {
@@ -30,6 +30,7 @@ export function Cabecalho() {
         ]);
         setUser(userData);
         setNotifications(notifData);
+        (window as any).TramposAvisos?.atualizar();
       } catch (e) {
         console.error('Erro ao carregar cabeçalho:', e);
       } finally {
@@ -54,7 +55,8 @@ export function Cabecalho() {
     if (!socket) return;
 
     socket.on('notificacao', (notif: any) => {
-      setNotifications((prev) => [notif, ...prev]);
+      setNotifications((prev) => [notif, ...prev.filter(n => n.id !== notif.id)]);
+      (window as any).TramposAvisos?.atualizar();
     });
 
     return () => {

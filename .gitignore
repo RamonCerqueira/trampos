@@ -26,6 +26,9 @@ pnpm-debug.log*
 # Large raw video sources (only extracted WebP frames are deployed)
 apps/web/public/assets/3d/*.mp4
 
+# Marketing assets (local only)
+marketing/
+
 # OS / IDE
 .DS_Store
 Thumbs.db
